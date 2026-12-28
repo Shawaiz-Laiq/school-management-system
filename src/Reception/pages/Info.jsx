@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Card, { St } from "../../teacher/components/Card";
+import Card from "../../teacher/components/Card";
 import { fmt, dayName, allStudents } from "../../teacher/components/utils";
 import { TIMETABLES, INFO, CONTACTS, SCHOOL, TEACHERS, HOLIDAYS, getPlan, getSaved } from "../../teacher/data/demo";
 import { Tabs, Table, classList } from "../components/shared";

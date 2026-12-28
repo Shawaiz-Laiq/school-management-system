@@ -1,6 +1,6 @@
 import StudentPhoto from "../../teacher/components/StudentPhoto";
 import { useState } from "react";
-import Card, { St } from "../../teacher/components/Card";
+import Card from "../../teacher/components/Card";
 import { allStudents } from "../../teacher/components/utils";
 import { Tabs, Table, classList, AttendanceView, Periods, FeeHistory, Complaints, useStudentStatus, Results, PrintButton } from "../components/shared";
 

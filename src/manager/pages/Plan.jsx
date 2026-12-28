@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Card from "../../teacher/components/Card";
-import { DB, persist, CLASSES, DAYS, SLOTS, TEACHERS, TIMETABLES, getPlan, putSaved, allSubjects, subjectsOfClass } from "../../teacher/data/demo";
+import { persist, CLASSES, DAYS, SLOTS, TEACHERS, TIMETABLES, getPlan, putSaved, allSubjects, subjectsOfClass } from "../../teacher/data/demo";
 import { Tabs, Table } from "../../Reception/components/shared";
 
 // class ya type badalne par form dobara bharta hai (key)

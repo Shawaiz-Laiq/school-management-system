@@ -4,7 +4,7 @@ import { TEACHERS, subjectsOfClass } from "../../teacher/data/demo";
 import { today, nowHM, fmt, teachesOf } from "../../teacher/components/utils";
 import { classList, Table } from "../../Reception/components/shared";
 import { useExams, STATUS, endHM, notifyTeacher } from "../../Exam/examStore";
-import { Summary, Preview, Submissions } from "../../Exam/OnlineParts";
+import { Summary,  Submissions } from "../../Exam/OnlineParts";
 
 const staff = () => TEACHERS.filter((t) => !t.deleted && !t.blocked);
 const chip = (s) => <span className={s === "live" ? "tag ok" : "tag"}>{STATUS[s]}</span>;
