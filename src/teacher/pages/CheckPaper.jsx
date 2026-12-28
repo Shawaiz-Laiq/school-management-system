@@ -56,13 +56,19 @@ export default function CheckPaper({ ctx }) {
     return () => window.removeEventListener("focus", check);
   }, []);
 
-  // Selected type change hone par first paper select
-  useEffect(() => {
-    if (!pending.some((p) => String(p.id) === pid)) {
-      setPid(String(pending[0]?.id || ""));
-      setSel(null);
-    }
-  }, [type, open_.join(","), papers]);
+// Selected type change hone par first paper select
+const openKey = open_.join(",");
+const pendingIds = pending.map((p) => String(p.id)).join(",");
+const selectedPaperExists = pending.some(
+  (p) => String(p.id) === pid
+);
+
+useEffect(() => {
+  if (!selectedPaperExists) {
+    setPid(pendingIds.split(",")[0] || "");
+    setSel(null);
+  }
+}, [type, openKey, pendingIds, pid, selectedPaperExists]);
 
   useEffect(() => {
     ref.current?.scrollIntoView({
