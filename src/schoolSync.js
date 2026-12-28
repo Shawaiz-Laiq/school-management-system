@@ -1,0 +1,158 @@
+// Students aur teachers ko school database ke saath barabar rakhta hai
+import { DB, TEACHERS } from "./teacher/data/demo";
+
+export const API = "https://schoolsyetem.vercel.app/api";
+let token = "", role = "";
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+async function call(path, method = "GET", body) {
+  const res = await fetch(`${API}/school/${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `Server error ${res.status}`), { status: res.status });
+  return data;
+}
+
+// ---------- Teachers ----------
+const KEYS = "id name phone email qualification classTeacher reopen closed tt blocked attBlocked deleted".split(" ");
+const stamp = (t) => JSON.stringify([...KEYS.map((k) => t[k] ?? ""), t.password ?? ""]);
+
+async function pushTeacher(t) {
+  const seen = read("sync_teachers", {});
+  if (t._id && seen[t.id] === stamp(t)) return; // koi change nahi
+  const body = Object.fromEntries([...KEYS, "password"].filter((k) => t[k] !== undefined).map((k) => [k, t[k]]));
+  const doc = t._id ? await call(`teachers/${t._id}`, "PUT", body) : await call("teachers", "POST", body);
+  t._id = doc._id;
+  save("sync_teachers", { ...read("sync_teachers", {}), [t.id]: stamp(t) });
+}
+
+const merge = (server) => {
+  const local = TEACHERS.find((x) => x.id === server.id);
+  if (local) Object.assign(local, server); else TEACHERS.push({ ...server });
+};
+
+async function syncTeachers() {
+  const list = await call("teachers");
+  const seen = read("sync_teachers", {});
+  for (const s of list) {
+    const local = TEACHERS.find((x) => x.id === s.id);
+    // jo change pehle server tak nahi pahuncha tha, pehle wo bhejo
+    if (role === "manager" && local?._id && seen[s.id] && seen[s.id] !== stamp(local)) await pushTeacher(local);
+    else { merge(s); seen[s.id] = stamp(TEACHERS.find((x) => x.id === s.id)); save("sync_teachers", seen); }
+  }
+  if (role === "manager") for (const t of TEACHERS) if (!list.some((s) => s.id === t.id) && t.password) { delete t._id; await pushTeacher(t); }
+  save("school_teachers", TEACHERS);
+}
+
+// ---------- Students (admission wale) ----------
+const FIELDS = "student cls father mother cnic job bform phone parentEmail address dob disability school lastClass obtained total subjects reason guardianType guardian relation fatherCert motherCert admitted fatherDead motherDead deleted promoted passedOut".split(" ");
+const record = (x) => Object.fromEntries(FIELDS.map((k) => [k, k === "parentEmail" ? x.email ?? x[k] : x[k]]).filter(([, v]) => v !== undefined));
+const mark = (x) => JSON.stringify(FIELDS.map((k) => String(record(x)[k] ?? "")));
+let queue = Promise.resolve(), timer;
+
+// jo student naya hai ya badla hai (edit, class, promote) usay server par bhejo
+async function pushStudents() {
+  const seen = read("sync_students", {});
+  const list = read("teacher2_students", []);
+  let server;
+  for (const x of list) {
+    if (x._id && seen[x._id] === mark(x)) continue;
+    try {
+      if (!x._id) {
+        server ||= await call("students");
+        x._id = server.find((y) => y.bform === x.bform)?._id;
+      }
+      const doc = x._id ? await call(`students/${x._id}`, "PUT", record(x)) : await call("students", "POST", record(x));
+      x._id = doc._id;
+      seen[x._id] = mark(x);
+    } catch (e) { fail(e); break; }
+  }
+  save("sync_students", seen);
+  // beech me koi aur change hua ho to use na mitayen
+  const ids = new Map(list.map((x) => [x.bform, x._id]));
+  rawSet.call(localStorage, "teacher2_students", JSON.stringify(read("teacher2_students", []).map((x) => (ids.get(x.bform) ? { ...x, _id: ids.get(x.bform) } : x))));
+}
+const pushLater = () => { clearTimeout(timer); timer = setTimeout(() => { queue = queue.then(pushStudents).catch(fail); }, 800); };
+
+async function syncStudents() {
+  if (role !== "teacher") await pushStudents(); // pehle jo change reh gaya tha wo bhejo
+  const server = await call("students");
+  const local = read("teacher2_students", []);
+  const old = Object.fromEntries(local.map((x) => [x.bform, x]));
+  const onServer = new Set(server.map((x) => x.bform));
+  const seen = read("sync_students", {});
+  const merged = server.map((x) => {
+    const mine = old[x.bform];
+    if (mine?._id && seen[mine._id] && seen[mine._id] !== mark(mine)) return mine; // abhi tak nahi pahuncha
+    const next = { ...mine, ...x, email: x.parentEmail };
+    seen[x._id] = mark(next);
+    return next;
+  });
+  save("sync_students", seen);
+  save("teacher2_students", [...merged, ...local.filter((x) => !onServer.has(x.bform))]);
+}
+
+const fail = (e) => window.alert(`School database: ${e.message}. Your change is saved on this computer only.`);
+window.addEventListener("teachers-saved", async () => {
+  if (!token || role !== "manager") return;
+  try { for (const t of TEACHERS) await pushTeacher(t); save("school_teachers", TEACHERS); } catch (e) { fail(e); }
+});
+
+// ---------- Baaki sara data ----------
+const shared = (k) => /^(school_|teacher2_)/.test(k) && !["school_role", "school_teachers", "teacher2_students"].includes(k);
+const remote = {}, timers = {};
+const rawSet = Storage.prototype.setItem;
+
+async function pushKey(k) {
+  const value = localStorage.getItem(k);
+  if (value === null || value === remote[k]) return;
+  if (remote[k] === undefined && (value === "{}" || value === "[]")) return; // khali data upload nahi
+  try {
+    await call(`store/${encodeURIComponent(k)}`, "PUT", { value });
+    remote[k] = value;
+  } catch (e) {
+    if (e.status !== 403) fail(e);
+  }
+}
+
+// app jab bhi kuch save kare, database me bhi bhejo
+Storage.prototype.setItem = function (k, v) {
+  rawSet.call(this, k, v);
+  if (this === window.localStorage && token && role !== "teacher" && k === "teacher2_students") return pushLater();
+  if (this !== window.localStorage || !token || !shared(k) || remote[k] === String(v)) return;
+  clearTimeout(timers[k]);
+  timers[k] = setTimeout(() => pushKey(k), 800);
+};
+
+async function syncStore() {
+  const list = await call("store");
+  const keys = Object.keys(localStorage).filter(shared);
+  // pehli dafa is computer ke data ka backup
+  if (!localStorage.getItem("backup_before_sync")) {
+    try { save("backup_before_sync", Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]))); } catch { /* jagah nahi */ }
+  }
+  for (const { key, value } of list) {
+    remote[key] = value;
+    rawSet.call(localStorage, key, value);
+    const items = key.startsWith("school_") && DB[key.slice(7)];
+    if (Array.isArray(items)) items.splice(0, items.length, ...JSON.parse(value));
+  }
+  if (role === "manager") for (const k of keys) if (remote[k] === undefined) await pushKey(k);
+}
+
+// login ke baad pehle server se data lao
+export async function startSync(newToken, newRole) {
+  token = newToken; role = newRole;
+  if (role !== "teacher") await syncTeachers();
+  await syncStudents();
+  await syncStore();
+}
+
+export async function teacherLogin(id, password) {
+  const res = await fetch(`${API}/school/teacher-login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, password }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+  merge(data.teacher);
+  await startSync(data.token, "teacher");
+  return TEACHERS.find((x) => x.id === data.teacher.id);
+}
