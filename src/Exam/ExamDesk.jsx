@@ -65,7 +65,7 @@ export function ExamSetup() {
   const addClass = () => {
     const mine = subjectsOfClass(cls).map((subject, i) => ({
       id: Date.now() + i, cls, subject, date: nextDay(date, i), start: "09:00", end: "11:00", status: "waiting", questions: [],
-      teacherId: TEACHERS.find((t) => !t.deleted && teachesOf(t, cls).includes(subject))?.id || TEACHERS[0].id,
+      teacherId: TEACHERS.find((t) => !t.deleted && teachesOf(t, cls).includes(subject))?.id || TEACHERS[0]?.id,
     }));
     if (cls) setRows([...rows, ...mine]);
   };

@@ -28,12 +28,8 @@ export const studentsOf = (cls) => allStudents().filter((s) => s.cls === cls && 
 export const studentByKey = (k) => allStudents().find((s) => s.key === k);
 
 // Demo history: purani tareekhon ki attendance yahan se banti hai
-export const demoStatus = (key, iso) => {
-  if (HOLIDAYS.includes(iso)) return "H";
-  if (["Sat", "Sun"].includes(dayName(iso))) return "";
-  let h = 0; for (const c of key + iso) h = (h * 31 + c.charCodeAt(0)) % 1000;
-  return h < 60 ? "A" : h < 90 ? "L" : "P";
-};
+// nakli history nahi: jo mark nahi hua wo khali rehta hai
+export const demoStatus = (key, iso) => (HOLIDAYS.includes(iso) ? "H" : "");
 export const statusOf = (att, s, iso) => {
   const r = att[`${s.cls}|${iso}`];
   if (r) return r.marks[s.key] || "";
