@@ -111,7 +111,7 @@ function ManagerApp() {
   const [error, setError] = useState("");
   const [help, setHelp] = useState(false);
   const group = Object.keys(MENU).find((g) => nav.tab in MENU[g]);
-  const go = (tab, params = {}) => { setNav({ tab, params }); setOpen(false); setHelp(false); };
+  const go = (name, params = {}) => { const tab = name === "Admit Cards" ? "Online Admit Cards" : name; setNav({ tab, params }); setOpen(false); setHelp(false); };
   const login = (e) => {
     e.preventDefault();
     const { id, password } = e.target.elements;

@@ -1,6 +1,7 @@
 // Students aur teachers ko school database ke saath barabar rakhta hai
 import { useState, useEffect } from "react";
 import { DB, TEACHERS } from "./teacher/data/demo";
+import { allStudents } from "./teacher/components/utils";
 
 export const API = "https://schoolsyetem.vercel.app/api";
 let token = "", role = "";
@@ -133,14 +134,30 @@ async function syncStore() {
   if (!localStorage.getItem("backup_before_sync")) {
     try { save("backup_before_sync", Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]))); } catch { /* jagah nahi */ }
   }
-  for (const { key, value } of list) {
+  for (const row of list) {
+    const { key } = row;
+    let { value } = row;
     if (timers[key]) continue; // abhi bheja ja raha hai
     remote[key] = value;
+    // jama kiye hue paper kabhi na mitayen: is computer wale bhi shamil karo
+    if (key === "school_onlinesub") {
+      const server = JSON.parse(value);
+      const have = new Set(server.map((x) => `${x.examId}|${x.studentKey}`));
+      const extra = read(key, []).filter((x) => !have.has(`${x.examId}|${x.studentKey}`));
+      if (extra.length) value = JSON.stringify([...server, ...extra]);
+    }
     rawSet.call(localStorage, key, value);
+    if (value !== remote[key]) await pushKey(key);
     const items = key.startsWith("school_") && DB[key.slice(7)];
     if (Array.isArray(items)) items.splice(0, items.length, ...JSON.parse(value));
   }
   if (role === "manager") for (const k of keys) if (remote[k] === undefined) await pushKey(k);
+  // exam login ke liye sare students ki list (demo aur admission dono)
+  if (role !== "teacher") {
+    const roster = allStudents().filter((s) => !s.deleted).map((s) => ({ id: s.gr || s.key, key: s.key, name: s.name, father: s.father, cls: s.cls, roll: s.roll }));
+    rawSet.call(localStorage, "school_roster", JSON.stringify(roster));
+    await pushKey("school_roster");
+  }
 }
 
 // login ke baad pehle server se data lao

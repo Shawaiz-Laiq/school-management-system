@@ -18,7 +18,7 @@ function Login({ onLogin }) {
             (err) => {
                 // demo students sirf is computer par hain
                 const found = checkLogin(username, password);
-                if (found.error) return setError(err.message);
+                if (found.error) return setError(found.error === "Wrong ID or password." ? err.message : found.error); // asli wajah dikhao
                 onLogin({ exam: found.exam, student: found.student, secondsLeft: found.seconds });
             }
         );
