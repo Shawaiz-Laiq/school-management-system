@@ -152,10 +152,113 @@ export const MANUAL = [
   ]),
 ];
 
-MANUAL.push(...BUTTONS.map(([group, page, lines]) => t(`Buttons: ${group}`, `${page} buttons`, page, `${group} ${page} button${page === "Dashboard" ? " home" : ""}`, lines)));
+MANUAL.push(...BUTTONS.map(([group, page, lines]) => t(`Buttons: ${group}`, group === "Teacher" || group === "Reception" ? `${group}: ${page} buttons` : `${page} buttons`, page, `${group} ${page} button${page === "Dashboard" ? " home" : ""}`, lines)));
 
-const SAME = { hazri: "attendance", haazri: "attendance", attendence: "attendance", atendance: "attendance", ustad: "teacher", tecaher: "teacher", techer: "teacher", bacha: "student", bachay: "student", studant: "student", walid: "parent", abu: "parent", parents: "parent", fees: "fee", chutti: "leave", imtihan: "exam", msg: "message" };
-const SKIP = new Set("kaise kese kesy kesay hai hota hoti karein karen kare kar ka ki ke ko me main se aur kya how to the is a do i mujhe batao can you me my of create add new".split(" "));
+// How everything works (front end + back end), and the newer features
+const HOW = "How the app works";
+const NEW = "New features";
+MANUAL.push(
+  t(HOW, "How the whole app works", null, "how app work system whole front end frontend back backend database server flow", [
+    "The system has two front ends (websites): the School app and the Parent app.",
+    "The School app has four parts: Teacher, Reception, Manager and Student Exam.",
+    "The front end is what you see. When you press Save, it sends the data to the back end (the server).",
+    "The back end checks who you are and what you may do, then saves the data in the online database.",
+    "School data (students, teachers, attendance, fees, exams) and parent app data are kept separately.",
+    "Parents see only their own children, and mostly only what the school has sent to them.",
+  ]),
+  t(HOW, "How login and security work", null, "login security password session token attempts blocked wait", [
+    "Every login is checked on the server, not in the browser.",
+    "Manager and Reception IDs and passwords are set on the server by the developer. The Manager creates teacher and parent accounts.",
+    "Teacher and parent passwords are saved in a protected (hashed) form, so nobody can read them.",
+    "A login lasts 12 hours. After that, log in again.",
+    "After 5 wrong tries (Manager, Reception, Teacher or Parent) wait 15 minutes. After 8 wrong tries in Student Exam wait 10 minutes.",
+    "A teacher login cannot open fee or parent data. A blocked teacher cannot log in.",
+  ]),
+  t(HOW, "How saving and syncing work", null, "save saving sync internet offline refresh data lost computer logout", [
+    "A change is saved on this computer first and sent to the server about one second later.",
+    "The app gets new data about every 20 seconds. It waits while you are typing, so your form is not cleared.",
+    "If the internet or server fails, you see a message. The change stays on this computer and is sent later.",
+    "Always use Log out. It sends the remaining changes and then clears school data from that computer.",
+    "If something could not be sent, the data is not cleared. Log in again with internet to send it.",
+    "Delete on a student or teacher only hides the record. It stays in the database. Deleting a parent login is permanent.",
+  ]),
+  t(HOW, "How information reaches parents", "Send to Parents", "parent app information reach send admin key share", [
+    "1. Add the student under a parent, then create the login in Create Parent IDs.",
+    "2. In Send to Parents type the admin key, choose the class and student, and choose one item.",
+    "3. The server saves it for that student and the Parent app shows it.",
+    "Items: Fees, Class teachers, Attendance, Class time table, Admit card, Overall progress, School information, Student photo, Exam time table, Monthly test time table, Monthly test result, Exam result, Online exam result, Paper recheck.",
+    "Sent data does not change by itself. If it changes in school, send it again.",
+    "Remove from parent app takes an item away.",
+  ]),
+  t(HOW, "How parent requests come back to school", "Parent Requests", "parent request complaint meeting recheck payment leave inbox", [
+    "A parent can send a leave request, complaint, meeting request, paper recheck or online fee payment.",
+    "Leave requests appear in Leave Requests. The others appear in Parent Requests.",
+    "The Manager types the admin key, answers them, and can send complaints, meetings and rechecks to the teacher.",
+    "A teacher's reply to a complaint is sent to the parent from Approvals and complaints.",
+  ]),
+  t(HOW, "How an online exam works from start to end", "Online Exams", "online exam start end live stop timer student submit marks", [
+    "1. The Manager creates the exam and chooses class, subject, date, time and the number of questions.",
+    "2. The teacher writes the questions and presses Send to manager.",
+    "3. The Manager presses OK to make it live, and prints the admit cards.",
+    "4. The student logs in to Student Exam with the ID and password on the admit card.",
+    "5. The student presses Save on each answer. A typed answer must be saved before moving to another question.",
+    "6. Flag clears a saved answer and marks the question. End Exam asks you to confirm. When time ends, the paper is submitted automatically.",
+    "7. MCQs are marked by the server. Written answers are marked by the teacher or Manager.",
+    "The student never receives the correct answers. Without internet, keep the page open so the paper can be sent again.",
+  ]),
+  t(NEW, "Watch, stop or restart a student's online exam", "Online Exams", "live watch stop restart turn on minutes student exam left", [
+    "Open a live exam in Online Exams and see Students in this exam.",
+    "Status shows Not started, Giving exam now, Left, Stopped or Submitted, and how many answers are saved.",
+    "Press Stop to stop one student's paper.",
+    "Type the minutes and press Turn on to give that student time again. The student must log in.",
+  ]),
+  t(NEW, "Overall progress and final report", "Overall Progress Reports", "progress report final rating grade comment teacher submit parent", [
+    "In the On / Off tab the Manager opens reports for all teachers, one teacher or one student.",
+    "The teacher fills the report in Overall Progress Report.",
+    "In the Submit report tab the Manager can fill a report that a teacher has not submitted.",
+    "In the Final report tab choose the student. Ratings and a comment are filled in automatically and can be changed.",
+    "Type the admin key and press Save and send to parent.",
+  ]),
+  t(NEW, "Online fee payment from parents", "Parent Requests", "online fee payment bank jazzcash easypaisa transaction verify voucher", [
+    "In Send to Parents choose Fees, write the school bank or JazzCash account and send.",
+    "The parent presses Pay Online, pays, and enters the transaction ID. Pay at School downloads a voucher.",
+    "The Manager opens Parent Requests, then Fee payments.",
+    "First check the money in the school account. Then press Verified, or Rejected.",
+    "Verified adds the fee to the school records and updates the Parent app.",
+  ]),
+  t(NEW, "Message to all parents", "Send Message", "message all parents announcement notice", [
+    "Open Send Message and choose All parents.",
+    "Type the admin key, subject and message, then press Send.",
+    "Parents read it on the Information page. The last 20 messages are kept.",
+  ]),
+  t(NEW, "Start a new school session", "New Session", "new session year start date", [
+    "Open School, then New Session.",
+    "Choose the start date, press Save and confirm.",
+    "Attendance sent to parents and final progress reports are counted from this date.",
+  ]),
+  t(NEW, "Question bank and adding many questions", "Question Bank", "question bank bulk many paste split section", [
+    "Teachers can add questions from the Question Bank while making a paper.",
+    "To add many at once, paste them in the bulk box and press Split into questions.",
+    "Exam papers can have sections: how many questions are given, how many to attempt, and their marks.",
+  ]),
+  t(NEW, "What parents can see and do", "Send to Parents", "parent dashboard theme child meeting recheck leave complaint", [
+    "Parents log in to the Parent app with the ID and password given by the school.",
+    "A parent with more than one child can choose the child at the top.",
+    "Pages: Dashboard, Information, Attendance, Overall Progress, All Complaints, All Payments, Parent-Teacher Meeting and Settings (light or dark).",
+    "Some pages appear only after the school sends that information.",
+    "Paper recheck appears only when the Manager presses Open recheck.",
+  ]),
+  t(NEW, "For developers: where the code is", null, "developer code folder file api server env setup backend frontend", [
+    "school-front: the School app (manager, Reception, teacher, Exam folders). schoolSync.js sends and receives data.",
+    "parent-front: the Parent app.",
+    "school-back: server.js starts the server, school.js handles school data, routes.js handles parents and staff login, models.js defines parent data.",
+    "parent-back: a separate copy of the parent server.",
+    "Server settings (.env): MONGODB_URI, SCHOOL_MONGODB_URI, JWT_SECRET, ADMIN_KEY, MANAGER_ID, MANAGER_PASSWORD, RECEPTION_ID, RECEPTION_PASSWORD, CLIENT_ORIGIN.",
+  ]),
+);
+
+const SAME = { hazri: "attendance", haazri: "attendance", attendence: "attendance", atendance: "attendance", ustad: "teacher", tecaher: "teacher", techer: "teacher", bacha: "student", bachay: "student", studant: "student", walid: "parent", abu: "parent", parents: "parent", fees: "fee", chutti: "leave", imtihan: "exam", msg: "message", paisa: "fee", paise: "fee", raqam: "fee", ammi: "parent", sawal: "question" };
+const SKIP = new Set("kaise kese kesy kesay hai hota hoti karein karen kare kar ka ki ke ko me main se aur kya how to the is a do i mujhe batao can you me my of does this that create add new".split(" "));
 const words = (text) => text.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1 && !SKIP.has(w)).map((w) => SAME[w] || w);
 // ek harf ki spelling ghalti maaf
 const near = (a, b) => {
@@ -165,11 +268,12 @@ const near = (a, b) => {
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 };
 
-export function search(text) {
+// pages: is login ke menu wale pages, unke jawab pehle aate hain
+export function search(text, pages = []) {
   const q = [...new Set(words(text))];
   const scored = MANUAL.map((m) => {
     const title = words(m.title), all = [...title, ...words(m.keys)];
     return [q.reduce((n, w) => n + (title.some((x) => near(w, x)) ? 3 : all.some((x) => near(w, x)) ? 1 : 0), 0), m];
-  }).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]);
+  }).map(([n, m]) => [n && pages.includes(m.page) ? n + 0.5 : n, m]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]);
   return scored.filter(([n]) => n >= scored[0][0] - 1).slice(0, 4).map(([, m]) => m);
 }

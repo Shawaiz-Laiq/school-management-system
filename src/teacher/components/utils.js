@@ -11,13 +11,13 @@ export function useStored(key, initial) {
 
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
 export const nowHM = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" });
-export const fmt = (iso) => { const [y, m, d] = iso.split("-"); return `${+d}-${+m}-${y.slice(2)}`; };
+export const fmt = (iso) => { if (!iso) return "-"; const [y, m, d] = iso.split("-"); return `${+d}-${+m}-${y.slice(2)}`; };
 export const dayName = (iso) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(iso + "T00:00:00").getDay()];
 export const monthDays = (ym) => { const [y, m] = ym.split("-").map(Number); return Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`); };
 export const monthName = (ym) => new Date(ym + "-01T00:00:00").toLocaleString("en", { month: "long", year: "numeric" });
 
-export const classesOf = (t) => [...new Set([t.classTeacher, ...DAYS.flatMap((d) => t.tt[d].filter(Boolean).map((p) => p.cls))])].sort();
-export const teachesOf = (t, cls) => [...new Set(DAYS.flatMap((d) => t.tt[d]).filter((p) => p && p.cls === cls).map((p) => p.subject))];
+export const classesOf = (t) => [...new Set([t.classTeacher, ...DAYS.flatMap((d) => (t.tt?.[d] || []).filter(Boolean).map((p) => p.cls))])].sort();
+export const teachesOf = (t, cls) => [...new Set(DAYS.flatMap((d) => t.tt?.[d] || []).filter((p) => p && p.cls === cls).map((p) => p.subject))];
 // Reception ke naye admission bhi teacher ko nazar aate hain
 export const allStudents = () => {
   let added = [];

@@ -4,7 +4,7 @@ import { fmt, classesOf, teachesOf, studentsOf } from "../components/utils";
 
 export default function YourDetails({ ctx }) {
   const { teacher: t, go } = ctx;
-  const rows = [["Name", t.name], ["Teacher ID", t.id], ["Phone", t.phone], ["Email", t.email], ["Qualification", t.qualification], ["Joined", fmt(t.joined)], ["Class teacher of", t.classTeacher], ["Periods per week", DAYS.reduce((n, d) => n + t.tt[d].filter(Boolean).length, 0)]];
+  const rows = [["Name", t.name], ["Teacher ID", t.id], ["Phone", t.phone], ["Email", t.email], ["Qualification", t.qualification], ["Joined", fmt(t.joined)], ["Class teacher of", t.classTeacher], ["Periods per week", DAYS.reduce((n, d) => n + (t.tt?.[d] || []).filter(Boolean).length, 0)]];
   return (
     <>
       <Card title={t.name}>

@@ -24,7 +24,7 @@ const stamp = (t) => JSON.stringify([...KEYS.map((k) => t[k] ?? ""), t.password 
 async function pushTeacher(t) {
   const seen = read("sync_teachers", {});
   if (t._id && seen[t.id] === stamp(t)) return; // koi change nahi
-  const body = Object.fromEntries([...KEYS, "password"].filter((k) => t[k] !== undefined).map((k) => [k, t[k]]));
+  const body = Object.fromEntries([...KEYS, "joined", "password"].filter((k) => t[k] !== undefined).map((k) => [k, t[k]]));
   const doc = t._id ? await call(`teachers/${t._id}`, "PUT", body) : await call("teachers", "POST", body);
   t._id = doc._id;
   save("sync_teachers", { ...read("sync_teachers", {}), [t.id]: stamp(t) });

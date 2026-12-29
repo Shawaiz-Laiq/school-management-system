@@ -16,9 +16,9 @@ export default function HelpBot({ menu, go, bottom = 16 }) {
     e.preventDefault();
     const q = text.trim();
     if (!q) return;
-    const found = search(q);
+    const found = search(q, pages);
     if (found.length) { setBoxes(found); setTopic(null); }
-    setChat([...chat, ["you", q], ["bot", found.length ? "Found it. Click a box below." : "Sorry, I did not understand. Ask about teachers, students, parents, fees, exams or attendance."]].slice(-8));
+    setChat([...chat, ["you", q], ["bot", found.length ? "Found it. Click a box below." : "Sorry, I did not understand. Ask about teachers, students, parents, fees, exams, attendance or how the app works."]].slice(-8));
     setText("");
   };
   const box = (m) => <button key={m.title} type="button" className="btn outline sm" style={{ textAlign: "left" }} onClick={() => setTopic(m)}>📘 {m.title}</button>;
@@ -36,7 +36,7 @@ export default function HelpBot({ menu, go, bottom = 16 }) {
       <button type="button" className="btn outline sm" onClick={() => setTopic(null)}>Back</button>
     </> : <>
       {chat.map(([who, m], i) => <p key={i} className={who === "bot" ? "notice" : ""} style={{ textAlign: who === "you" ? "right" : "left" }}>{m}</p>)}
-      {(boxes.length ? boxes : MANUAL.filter((m) => pages.includes(m.page)).slice(0, 4)).map(box)}
+      {(boxes.length ? boxes : [MANUAL.find((m) => m.title === "How the whole app works"), ...MANUAL.filter((m) => pages.includes(m.page)).slice(0, 3)]).map(box)}
     </>}
     <form onSubmit={(e) => { send(e); setTopic(null); }} className="row">
       <input aria-label="Your question" placeholder="Type your question..." value={text} onChange={(e) => setText(e.target.value)} style={{ flex: 1 }} />
