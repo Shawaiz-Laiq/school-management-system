@@ -12,6 +12,7 @@ const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 export async function call(path, method = "GET", body) {
   const res = await fetch(`${API}/school/${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) sessionEnded();
   if (!res.ok) throw Object.assign(new Error(data.error || `Server error ${res.status}`), { status: res.status });
   return data;
 }
@@ -99,7 +100,16 @@ async function syncStudents() {
   save("teacher2_students", [...merged, ...local.filter((x) => !onServer.has(x.bform))]);
 }
 
-const fail = (e) => window.alert(`School database: ${e.message}. Your change is saved on this computer only.`);
+// Login khatam: sirf aik message, phir login screen (bacha hua data login ke baad jata hai)
+let ended = false;
+function sessionEnded() {
+  if (ended) return;
+  ended = true;
+  token = "";
+  window.alert("Your login has ended. Please log in again. Your changes are kept and will be sent after login.");
+  window.location.reload();
+}
+const fail = (e) => e.status !== 401 && window.alert(`School database: ${e.message}. Your change is saved on this computer only.`);
 window.addEventListener("teachers-saved", async () => {
   if (!token || role !== "manager") return;
   try { for (const t of TEACHERS) await pushTeacher(t); save("school_teachers", TEACHERS); } catch (e) { fail(e); }
