@@ -13,7 +13,7 @@ import { getExams, getSubs } from "../../Exam/examStore";
 
 const API = "https://schoolsyetem.vercel.app/api";
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const ITEMS = { "Attendance": "attendance", "Class time table": "classTable", "Admit card": "admit", "Overall progress": "progress", "School information": "info", "Student photo": "photo", "Exam time table": "examTable", "Monthly test time table": "testTable", "Monthly test result": "monthlyTest", "Exam result": "exam", "Online exam result": "online", "Paper recheck": "recheckOpen" };
+const ITEMS = { "Class teachers": "teachers", "Attendance": "attendance", "Class time table": "classTable", "Admit card": "admit", "Overall progress": "progress", "School information": "info", "Student photo": "photo", "Exam time table": "examTable", "Monthly test time table": "testTable", "Monthly test result": "monthlyTest", "Exam result": "exam", "Online exam result": "online", "Paper recheck": "recheckOpen" };
 const sum = (list) => list.reduce((a, v) => a + Number(v), 0);
 
 // Sirf wohi cheezein jo manager ne chuni hain
@@ -79,6 +79,17 @@ const schoolInfo = (message) => ({
   extra: Object.entries(getSaved("extra")).filter(([, v]) => v),
 });
 
+// Sirf is class ke class teacher aur period teachers
+function classTeachers(cls) {
+  const same = (c) => String(c || "").trim().toLowerCase() === String(cls).trim().toLowerCase();
+  return TEACHERS.filter((t) => !t.deleted).flatMap((t) => {
+    const subjects = [...new Set(DAYS.flatMap((d) => (t.tt?.[d] || []).filter((p) => p && same(p.cls)).map((p) => p.subject)))].filter(Boolean);
+    const head = same(t.classTeacher);
+    if (!head && !subjects.length) return [];
+    return [{ label: `${t.name} (${[head && "Class Teacher", ...subjects].filter(Boolean).join(", ")})`, subjects, head }];
+  }).sort((a, b) => b.head - a.head);
+}
+
 export function pack(s, item, remove, att) {
   if (remove) return { name: s.name, className: s.cls, [ITEMS[item]]: null };
   const items = [item];
@@ -87,6 +98,7 @@ export function pack(s, item, remove, att) {
   const result = (type) => read("teacher2_papers", PAPERS)
     .filter((p) => p.cls === s.cls && (p.type || "Monthly Test") === type && marks[`${p.id}|${s.key}`])
     .map((p) => ({ subject: p.subject, date: p.date, obtained: sum(marks[`${p.id}|${s.key}`].m), total: maxOf(p) }));
+  if (items.includes("Class teachers") || items.includes("Class time table")) out.teachers = classTeachers(s.cls);
   if (items.includes("Attendance")) out.attendance = fullYear(s, att);
   if (items.includes("Overall progress")) out.progress = progress(s, result, att);
   if (items.includes("Student photo")) out.photo = getPhotos()[s.key] || null;
