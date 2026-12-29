@@ -1,3 +1,4 @@
+import DemoBox, { GetKey } from "../DemoBox";
 import { useRefresh, endSync } from "../schoolSync";
 import staffLogin from "../staffLogin";
 import { useState } from "react";
@@ -123,7 +124,7 @@ function ManagerApp() {
   };
   if (!user) return <div className="app login-wrap"><form className="card login" onSubmit={login}>
     <h1>Manager Login</h1><label>ID<input name="id" required /></label><label>Password<input name="password" type="password" required /></label>
-    {error && <p className="error">{error}</p>}<button className="btn">Log in</button>
+    {error && <p className="error">{error}</p>}<DemoBox role="manager" /><button className="btn">Log in</button>
   </form></div>;
   const Page = MENU[group][nav.tab];
   return <div className="app">
@@ -140,6 +141,7 @@ function ManagerApp() {
       <header className="card head"><div className="title"><h1>{nav.tab}</h1>
         <div className="help"><button className="help-btn" aria-label="Help" aria-expanded={help} onClick={() => setHelp(!help)}>?</button>{help && <div className="help-pop">{HELP[group]}</div>}</div>
       </div></header>
+      <GetKey />
       <div className="stack" key={nav.tab + JSON.stringify(nav.params)}><Page params={nav.params} key={fresh} go={go} /></div>
       {group === "Home" && <HelpBot menu={MENU} go={go} />}
     </div></main>

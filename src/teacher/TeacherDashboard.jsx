@@ -1,3 +1,4 @@
+import DemoBox from "../DemoBox";
 import { useRefresh } from "../schoolSync";
 import { teacherLogin, endSync } from "../schoolSync";
 import { useState } from "react";
@@ -63,7 +64,7 @@ function Login({ onLogin }) {
         <label>Teacher ID<input name="id" required value={form.id} onChange={onChange} /></label>
         <label>Password<input name="password" type="password" required value={form.password} onChange={onChange} /></label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn">Log in</button>
+        <DemoBox role="teacher" /><button className="btn">Log in</button>
       </form>
     </div>
   );

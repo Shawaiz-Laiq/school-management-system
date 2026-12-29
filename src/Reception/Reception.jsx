@@ -1,3 +1,4 @@
+import DemoBox from "../DemoBox";
 import { useRefresh, endSync } from "../schoolSync";
 import staffLogin from "../staffLogin";
 import { useState } from "react";
@@ -62,7 +63,7 @@ export default function Reception() {
       <label>ID<input name="id" required /></label>
       <label>Password<input name="password" type="password" required /></label>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn">Log in</button>
+      <DemoBox role="reception" /><button className="btn">Log in</button>
     </form></div>
   );
   const [Page, helpText] = PAGES[nav.page];
