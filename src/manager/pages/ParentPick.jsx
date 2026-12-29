@@ -18,6 +18,14 @@ export default function ParentPick({ onPick, onCancel }) {
     parentEmail: p.parentEmail || (p.parentId ? p.email || "" : ""),
     ...(p.parentId && { parentId: p.parentId, password: p.password }),
   });
+  const kids = (p) => allStudents().filter((x) => !x.deleted && keyOf(x) === keyOf(p));
+  const [, redraw] = useState(0);
+  // sirf wo parent delete hota hai jis ka koi student na ho
+  const remove = (p) => {
+    if (!window.confirm(`Delete parent ${p.father}?`)) return;
+    localStorage.setItem("school_parents", JSON.stringify(read().filter((x) => keyOf(x) !== keyOf(p))));
+    redraw((n) => n + 1);
+  };
   const create = (e) => {
     e.preventDefault();
     if (!/^\d{5}-\d{7}-\d$/.test(f.cnic)) return setError("CNIC format is 12345-1234567-1.");
@@ -31,7 +39,15 @@ export default function ParentPick({ onPick, onCancel }) {
     <div className="seg">{[["old", "Existing parent"], ["new", "New parent"]].map(([v, l]) => <button key={v} type="button" aria-pressed={mode === v} onClick={() => { setMode(v); setError(""); }}>{l}</button>)}</div>
     {mode === "old" ? <>
       <label>Search father name, CNIC or phone<input value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      {found.map((p) => <button type="button" className="period" key={keyOf(p)} onClick={() => pick(p)}><b>{p.father}</b><span className="muted">{p.cnic}, {p.phone}</span></button>)}
+      {found.map((p) => {
+        const list = kids(p);
+        return <div key={keyOf(p)}>
+          <button type="button" className="period" onClick={() => pick(p)}><b>{p.father}</b><span className="muted">{p.cnic}, {p.phone}</span></button>
+          {list.length
+            ? <p className="muted">Students: {list.map((x) => `${x.name} (${x.cls})`).join(", ")}</p>
+            : <button type="button" className="btn outline sm" onClick={() => remove(p)}>Delete parent</button>}
+        </div>;
+      })}
       {!found.length && <p className="muted">No parent found. Press New parent.</p>}
     </> : <form onSubmit={create}>
       {FIELDS.map(([k, l]) => <label key={k}>{l}<input required={k !== "parentEmail" && k !== "job"} type={k === "parentEmail" ? "email" : "text"} value={f[k] || ""} onChange={(e) => { setF({ ...f, [k]: e.target.value.trim() === "" ? "" : e.target.value }); setError(""); }} /></label>)}

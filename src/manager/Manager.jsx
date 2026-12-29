@@ -38,6 +38,8 @@ import ParentIds from "./pages/ParentIds";
 import { ClassLive, RoomStatus } from "./pages/Live";
 import ParentLogins from "./pages/ParentLogins";
 import Leaves from "./pages/Leaves";
+import ParentInbox from "./pages/ParentInbox";
+import Session from "./pages/Session";
 import Classes from "./pages/Classes";
 import SendParent from "./pages/SendParent";
 import AdmitCards from "../Exam/AdmitCards";
@@ -77,7 +79,7 @@ const MENU = {
   "Student Attendance": StudentAttendance,
   "Overall Progress Reports": OverallProgressReports
 },
-  Parents: { Parents, "Send to Parents": SendParent, "Leave Requests": Leaves, "Parent Logins": ParentLogins, "Create Parent IDs": ParentIds },
+  Parents: { Parents, "Send to Parents": SendParent, "Leave Requests": Leaves, "Parent Requests": ParentInbox, "Parent Logins": ParentLogins, "Create Parent IDs": ParentIds },
   "Time Tables": { "Period Time Table": ClassPeriods, "Exam Time Table": ExamTimeTable, "Monthly Test Time Table": TestTimeTable },
   Rooms: { "Add Rooms": Rooms, "Who Sits Where": RoomPlan },
   Exam: { "Exam Setup": ExamSetup, "Monthly Test": MonthlyTest, "Paper History": PaperHistory, "Question Bank": ManagerBank, "Test and Exam On/Off": ExamSwitch },
@@ -92,7 +94,7 @@ const MENU = {
   Discounts
 },
   Messages: { "Send Message": Broadcast, "Approvals and complaints": Approvals, "All Messages": AllMessages },
-  School: { "Class Live": ClassLive, "Room Status": RoomStatus, "Edit Information": Settings, Subjects, Information },
+  School: { "Class Live": ClassLive, "Room Status": RoomStatus, "Edit Information": Settings, "New Session": Session, Subjects, Information },
   Settings: { "App Settings": AppSettings, Help, About },
 };
 

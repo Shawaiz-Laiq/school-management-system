@@ -30,6 +30,14 @@ export default function ParentLogins() {
       setNote(`Password changed for ${sel.loginId}.`); setSel(null); setPassword("");
     });
   };
+  const remove = (p) => {
+    if (!window.confirm(`Delete parent ${p.loginId} (${p.name})? Their parent app login and its data will be removed. This cannot be undone.`)) return;
+    run(async () => {
+      await call(`parent-logins/${p._id}`, { method: "DELETE" });
+      setList((l) => l.filter((x) => x._id !== p._id));
+      setSel(null); setNote(`${p.loginId} deleted.`);
+    });
+  };
   const shown = (list || []).filter((p) => `${p.loginId} ${p.name} ${p.phone || ""}`.toLowerCase().includes(q.toLowerCase()));
   return <>
     <Card title="Parent logins">
@@ -40,7 +48,7 @@ export default function ParentLogins() {
       {note && <p className="notice" role="status">{note}</p>}
       {list && <>
         <label>Search PID, name or phone<input value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <Table head={["PID (login ID)", "Name", "Phone", ""]} rows={shown.map((p) => [p.loginId, p.name, p.phone || "-", <button className="btn outline sm" onClick={() => { setSel(p); setPassword(""); }}>Change password</button>])} />
+        <Table head={["PID (login ID)", "Name", "Phone", "", ""]} rows={shown.map((p) => [p.loginId, p.name, p.phone || "-", <button className="btn outline sm" onClick={() => { setSel(p); setPassword(""); }}>Change password</button>, <button type="button" className="btn outline sm" onClick={() => remove(p)}>Delete</button>])} />
       </>}
     </Card>
     {sel && <Card title={`New password for ${sel.loginId}`}>

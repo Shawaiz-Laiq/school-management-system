@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   useStored,
@@ -139,7 +138,7 @@ export default function OverallProgressReports() {
   const [reports, setReports] = useStored("progressReports", []);
   const [messages, setMessages] = useStored("messages", MESSAGES);
 
-  const students = allStudents();
+  const students = allStudents().filter((s) => !s.deleted); // delete kiye hue nahi
   const [tab, setTab] = useState("View reports");
   const classes = [...new Set(students.map((s) => s.cls))].sort();
 

@@ -1,4 +1,4 @@
-// // DEMO DATA: backend aane par sirf is file ki jagah API calls aa jayen gi.
+// DEMO DATA: backend aane par sirf is file ki jagah API calls aa jayen gi.
 export const SCHOOL = "City Grammar School";
 export const CONTACTS = [
   { role: "Reception", name: "Mr. Kamran", phone: "021-111-000-101" },
@@ -12,7 +12,7 @@ export const SLOTS = [
 ];
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 export const CLASSES = ["3-A", "4-A", "5-A", "5-B"];
-export const HOLIDAYS = ["2026-02-05", "2026-03-23", "2026-05-01", "2026-08-14", "2026-12-25"];
+export const HOLIDAYS = ["2026-02-05", "2026-03-23", "2026-05-01", "2026-08-14", "2026-12-25", "2027-02-05", "2027-03-23", "2027-05-01", "2027-08-14", "2027-12-25"];
 // In classes ki aaj ki attendance un ke class teacher laga chuke hain (demo)
 export const DONE_TODAY = [];
 
@@ -68,6 +68,17 @@ DB.classes = CLASSES; // manager classes add ya remove karta hai
 Object.entries(DB).forEach(([k, list]) => {
   try { const v = JSON.parse(localStorage.getItem("school_" + k)); if (v) list.splice(0, list.length, ...v); } catch { /* purana data nahi */ }
 });
+// Purana demo data browser ya database me bacha ho to yahan nikal diya jata hai
+export const isDemoStudent = (s) => /^s\d{4}@citygrammar\.edu$/.test(s.email || "");
+export const isDemoTeacher = (t) => "ayesha bilal sana kiran asad nida faisal rabia kamal sadia junaid uzma waqar shazia adeel".split(" ").some((n) => t.email === `${n}@citygrammar.edu`);
+export const dropDemo = () => [["students", isDemoStudent], ["teachers", isDemoTeacher]].forEach(([k, demo]) => {
+  const keep = DB[k].filter((x) => !demo(x));
+  if (keep.length === DB[k].length) return;
+  DB[k].splice(0, DB[k].length, ...keep);
+  localStorage.setItem("school_" + k, JSON.stringify(keep));
+});
+dropDemo();
+
 export const persist = (k) => {
   localStorage.setItem("school_" + k, JSON.stringify(DB[k]));
   if (k === "teachers") window.dispatchEvent(new Event("teachers-saved")); // school database
@@ -89,15 +100,3 @@ export const getPlan = (cls, type) => {
     subject
   }));
 };
-
-// Demo parent details (jin me pehle se nahi hain). Behan bhai ki details ek jaisi rehti hain.
-const MOTHERS = ["Saima", "Nadia", "Farah", "Shabana", "Rubina", "Samina"];
-const families = new Map();
-STUDENTS.forEach((s) => {
-  const k = `${s.father}|${s.phone}`;
-  if (!families.has(k)) families.set(k, families.size);
-  const n = families.get(k);
-  s.mother ||= `${MOTHERS[n % 6]} ${s.father.split(" ").pop()}`;
-  s.cnic ||= `42101-${String(1000000 + n)}-${(n % 9) + 1}`;
-  s.parentEmail ||= `parent${n + 1}@example.com`;
-});

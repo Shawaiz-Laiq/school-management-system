@@ -64,7 +64,6 @@ function Login({ onLogin }) {
         <label>Password<input name="password" type="password" required value={form.password} onChange={onChange} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn">Log in</button>
-        <p className="muted" style={{ marginTop: 12 }}>Demo: T-101 / ayesha123</p>
       </form>
     </div>
   );

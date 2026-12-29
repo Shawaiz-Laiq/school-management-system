@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { allStudents, studentsOf, today } from "../../teacher/components/utils";
+import { allStudents, studentsOf, today, sessionStart } from "../../teacher/components/utils";
 import { emptyRatings, ratingOptions } from "../../teacher/pages/OverallProgressReport";
 import { pack } from "./SendParent";
 
@@ -29,7 +29,7 @@ function autoComment(name, ratings, grade) {
 }
 
 function Form({ student, list }) {
-  const year = today().slice(0, 4);
+  const year = sessionStart().slice(0, 4);
   const id = `${student.key}|${year}`;
   const saved = loadFinals()[id];
   const [ratings, setRatings] = useState(() => saved?.ratings || Object.fromEntries(Object.keys(emptyRatings).map((k) => [k, average(list.map((r) => r.ratings?.[k]))])));
@@ -80,7 +80,7 @@ export default function FinalReport({ reports }) {
   const [studentKey, setStudentKey] = useState("");
   const students = studentsOf(cls);
   const student = students.find((s) => s.key === studentKey) || students[0];
-  const list = reports.filter((r) => r.studentKey === student?.key && String(r.year) === today().slice(0, 4));
+  const list = reports.filter((r) => r.studentKey === student?.key && String(r.year) >= sessionStart().slice(0, 4));
   return <section className="card" style={{ padding: 16 }}>
     <h2 style={{ marginTop: 0 }}>Final report for parent</h2>
     <label>Class<select value={cls} onChange={(e) => { setCls(e.target.value); setStudentKey(""); }}>{classes.map((c) => <option key={c}>{c}</option>)}</select></label>

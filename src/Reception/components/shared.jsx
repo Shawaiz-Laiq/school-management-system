@@ -1,3 +1,4 @@
+import { sessionMonths } from "../../teacher/components/utils";
 import { maxOf } from "../../teacher/components/paper";
 import { useState } from "react";
 import Card, { St } from "../../teacher/components/Card";
@@ -36,24 +37,25 @@ export const useStudentStatus = () => {
 export function AttendanceView({ rows }) {
   const [mode, setMode] = useState("Month");
   const [month, setMonth] = useState(today().slice(0, 7));
-  const days = monthDays(month), i = MONTHS.indexOf(month);
+  const list = sessionMonths();
+  const days = monthDays(month), i = list.indexOf(month);
   const off = (d) => ["Sat", "Sun"].includes(dayName(d)) || HOLIDAYS.includes(d);
   const name = (r) => r.open ? <button className="link" onClick={r.open}>{r.name}</button> : r.name;
   const totals = (r, list) => { const v = list.map(r.get); return ["P", "A", "L"].map((x) => v.filter((y) => y === x).length); };
   return (
-    <Card title={`Attendance, ${mode === "Month" ? monthName(month) : YEAR}`}>
+    <Card title={`Attendance, ${mode === "Month" ? monthName(month) : "all months"}`}>
       <Tabs items={["Month", "Full year"]} value={mode} onChange={setMode} />
       <PrintButton label="Print attendance" />
       {mode === "Month" ? <>
         <Table head={["Name", ...days.map((d) => <span className={off(d) ? "muted" : ""}>{fmt(d)}<br />{dayName(d)}</span>), "P", "A", "L"]}
           rows={rows.map((r) => [name(r), ...days.map((d) => <St v={r.get(d)} />), ...totals(r, days)])} />
         <div className="row">
-          <button className="btn outline" disabled={i <= 0} onClick={() => setMonth(MONTHS[i - 1])}>Previous month</button>
-          <button className="btn outline" disabled={i >= 11} onClick={() => setMonth(MONTHS[i + 1])}>Next month</button>
+          <button className="btn outline" disabled={i <= 0} onClick={() => setMonth(list[i - 1])}>Previous month</button>
+          <button className="btn outline" disabled={i >= list.length - 1} onClick={() => setMonth(list[i + 1])}>Next month</button>
         </div>
       </> : <>
         <p className="muted">Present / Absent / Leave</p>
-        <Table head={["Name", ...MONTHS.map((m) => monthName(m).slice(0, 3))]} rows={rows.map((r) => [name(r), ...MONTHS.map((m) => totals(r, monthDays(m)).join(" / "))])} />
+        <Table head={["Name", ...list.map((m) => `${monthName(m).slice(0, 3)} ${m.slice(2, 4)}`)]} rows={rows.map((r) => [name(r), ...list.map((m) => totals(r, monthDays(m)).join(" / "))])} />
       </>}
     </Card>
   );

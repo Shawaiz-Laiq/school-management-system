@@ -1,6 +1,6 @@
 // Students aur teachers ko school database ke saath barabar rakhta hai
 import { useState, useEffect } from "react";
-import { DB, TEACHERS } from "./teacher/data/demo";
+import { DB, TEACHERS, dropDemo, isDemoTeacher } from "./teacher/data/demo";
 import { allStudents } from "./teacher/components/utils";
 
 export const API = "https://schoolsyetem.vercel.app/api";
@@ -37,6 +37,10 @@ async function syncTeachers() {
   const list = await call("teachers");
   const seen = read("sync_teachers", {});
   for (const s of list) {
+    if (isDemoTeacher(s)) { // database me bacha demo teacher: band karo
+      if (role === "manager" && !s.deleted) await call(`teachers/${s._id}`, "DELETE");
+      continue;
+    }
     const local = TEACHERS.find((x) => x.id === s.id);
     // jo change pehle server tak nahi pahuncha tha, pehle wo bhejo
     if (role === "manager" && local?._id && seen[s.id] && seen[s.id] !== stamp(local)) await pushTeacher(local);
@@ -103,17 +107,21 @@ window.addEventListener("teachers-saved", async () => {
 // ---------- Baaki sara data ----------
 const shared = (k) => /^(school_|teacher2_)/.test(k) && !["school_role", "school_teachers", "teacher2_students"].includes(k);
 const remote = {}, timers = {};
+// jo save server tak nahi pahuncha
+const pending = new Set(read("sync_pending", []));
+const setPending = (k, on) => { on ? pending.add(k) : pending.delete(k); rawSet.call(localStorage, "sync_pending", JSON.stringify([...pending])); };
 const rawSet = Storage.prototype.setItem;
 
 async function pushKey(k) {
   const value = localStorage.getItem(k);
-  if (value === null || value === remote[k]) return;
+  if (value === null || value === remote[k]) { if (pending.has(k)) setPending(k, false); return; }
   if (remote[k] === undefined && (value === "{}" || value === "[]")) return; // khali data upload nahi
   try {
     await call(`store/${encodeURIComponent(k)}`, "PUT", { value });
     remote[k] = value;
+    setPending(k, false);
   } catch (e) {
-    if (e.status !== 403) fail(e);
+    if (e.status !== 403) { setPending(k, true); fail(e); }
   }
 }
 
@@ -139,6 +147,7 @@ async function syncStore() {
     let { value } = row;
     if (timers[key]) continue; // abhi bheja ja raha hai
     remote[key] = value;
+    if (pending.has(key)) { await pushKey(key); continue; } // pehle apna change bhejo
     // jama kiye hue paper kabhi na mitayen: is computer wale bhi shamil karo
     if (key === "school_onlinesub") {
       const server = JSON.parse(value);
@@ -151,6 +160,7 @@ async function syncStore() {
     const items = key.startsWith("school_") && DB[key.slice(7)];
     if (Array.isArray(items)) items.splice(0, items.length, ...JSON.parse(value));
   }
+  dropDemo();
   if (role === "manager") for (const k of keys) if (remote[k] === undefined) await pushKey(k);
   // exam login ke liye sare students ki list (demo aur admission dono)
   if (role !== "teacher") {

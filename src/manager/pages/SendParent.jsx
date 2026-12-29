@@ -3,7 +3,7 @@ import { useState } from "react";
 import Card from "../../teacher/components/Card";
 import SharedNow from "./SharedNow";
 import { getPlan, PAPERS, TEACHERS, DAYS, SLOTS, HOLIDAYS, INFO, CONTACTS, getSaved } from "../../teacher/data/demo";
-import { allStudents, today } from "../../teacher/components/utils";
+import { allStudents, today, sessionStart } from "../../teacher/components/utils";
 import { getPhotos } from "../../teacher/components/StudentPhoto";
 import { allocate } from "../../Exam/ExamMore";
 import { studentFee } from "./FeeSummary";
@@ -34,13 +34,13 @@ function admit(s) {
 // Saal ki dates sirf ek baar banao, har student ke liye dobara nahi
 let yearCache = { until: "", days: [] };
 function yearDays() {
-  const until = today();
-  if (yearCache.until !== until) {
+  const until = today(), from = sessionStart();
+  if (yearCache.until !== until || yearCache.from !== from) {
     const days = [];
-    for (let d = new Date(`${until.slice(0, 4)}-01-01T12:00:00`); d.toLocaleDateString("en-CA") <= until; d.setDate(d.getDate() + 1)) {
+    for (let d = new Date(`${from}T12:00:00`); d.toLocaleDateString("en-CA") <= until; d.setDate(d.getDate() + 1)) {
       days.push({ date: d.toLocaleDateString("en-CA"), day: d.getDay() });
     }
-    yearCache = { until, days };
+    yearCache = { until, from, days };
   }
   return yearCache.days;
 }
@@ -65,7 +65,7 @@ function progress(s, result, att) {
   const online = getSubs().filter((x) => x.studentKey === s.key && x.checked).map((x) => ({ got: x.mcq.got + sum(Object.values(x.written || {})), max: sum((getExams().find((e) => e.id === x.examId)?.questions || []).map((q) => q.marks)) })).filter((x) => x.max);
   items.push({ label: "Online exam", percent: percent(sum(online.map((x) => x.got)), sum(online.map((x) => x.max))) });
   // Parent ko sirf Manager ki final report jati hai
-  const saved = read("teacher2_finalReports", {})[`${s.key}|${today().slice(0, 4)}`];
+  const saved = read("teacher2_finalReports", {})[`${s.key}|${sessionStart().slice(0, 4)}`];
   const final = saved ? { ratings: saved.ratings, grade: saved.grade, comment: saved.comment, date: saved.date } : null;
   return { date: today(), items: items.filter((i) => i.percent !== null), final };
 }
@@ -126,7 +126,7 @@ export default function SendParent() {
     const allowed = item === "Admit card" && !remove && paidOnly ? chosen.filter((s) => studentFee(payments, discounts, s).left === 0) : chosen;
     const att = read("teacher2_attendance", {});
     const finals = read("teacher2_finalReports", {});
-    const ready = item === "Overall progress" && !remove ? allowed.filter((s) => finals[`${s.key}|${today().slice(0, 4)}`]) : allowed;
+    const ready = item === "Overall progress" && !remove ? allowed.filter((s) => finals[`${s.key}|${sessionStart().slice(0, 4)}`]) : allowed;
     if (item === "Overall progress" && !remove && !ready.length) return setNote("Make the final report first: Students, Overall Progress Reports.");
     const list = ready.filter((s) => remove || item !== "Admit card" || read("school_examdesk", []).some((p) => p.cls === s.cls)).map((s) => ({ ...pack(s, item, remove, att), ...(item === "School information" && !remove ? { info: schoolInfo(message.trim()) } : {}) }));
     if (!list.length) return setNote("No student has a cleared fee in this list.");

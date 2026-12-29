@@ -31,6 +31,7 @@ export const studentByKey = (k) => allStudents().find((s) => s.key === k);
 // nakli history nahi: jo mark nahi hua wo khali rehta hai
 export const demoStatus = (key, iso) => (HOLIDAYS.includes(iso) ? "H" : "");
 export const statusOf = (att, s, iso) => {
+  if (!isManager() && iso < sessionStart()) return "";
   const r = att[`${s.cls}|${iso}`];
   if (r) return r.marks[s.key] || "";
   if (iso > today() || iso < (s.admitted || "")) return "";
@@ -43,3 +44,16 @@ export const dayCounts = (att, cls, iso = today()) => {
   return { ...c, total: list.length, done: !!att[`${cls}|${iso}`] || DONE_TODAY.includes(cls) };
 };
 export const attendanceOpen = () => !ATTENDANCE_TIME.enforce || (nowHM() >= ATTENDANCE_TIME.open && nowHM() < ATTENDANCE_TIME.close);
+// Naya session: Manager date chunta hai. Us se pehle ka data sirf Manager ko.
+export const sessionStart = () => {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem("school_session")) || {}; } catch { /* default */ }
+  return s.start && today() >= s.start ? s.start : s.prev || "2026-01-01";
+};
+export const isManager = () => localStorage.getItem("school_role") === "Manager";
+export const sessionMonths = () => {
+  const from = sessionStart(), out = [];
+  let y = Number(from.slice(0, 4)) - (isManager() ? 1 : 0), m = Number(from.slice(5, 7));
+  for (let ym = ""; ym < today().slice(0, 7); m === 12 ? (y++, m = 1) : m++) out.push((ym = `${y}-${String(m).padStart(2, "0")}`));
+  return out;
+};
