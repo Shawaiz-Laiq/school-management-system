@@ -115,8 +115,9 @@ const rawSet = Storage.prototype.setItem;
 
 async function pushKey(k) {
   const value = localStorage.getItem(k);
-  if (value === null || value === remote[k]) { if (pending.has(k)) setPending(k, false); return; }
-  if (remote[k] === undefined && (value === "{}" || value === "[]")) return; // khali data upload nahi
+  const clear = () => { setPending(k, false); localStorage.removeItem(`sync_base_${k}`); };
+  if (value === null || value === remote[k]) return clear();
+  if (remote[k] === undefined && (value === "{}" || value === "[]")) return clear(); // khali data upload nahi
   // base = wo data jo is screen ne dekha tha
   const base = localStorage.getItem(`sync_base_${k}`) ?? remote[k];
   try {
@@ -124,10 +125,11 @@ async function pushKey(k) {
     if (base === undefined) await call(path, "PUT", { value });
     else await call(path, "PATCH", { ops: diff(JSON.parse(base), JSON.parse(value)) });
     remote[k] = value;
-    setPending(k, false);
-    localStorage.removeItem(`sync_base_${k}`);
+    if (localStorage.getItem(k) === value) clear();
+    else rawSet.call(localStorage, `sync_base_${k}`, value); // beech me naya change aa gaya
   } catch (e) {
-    if (e.status !== 403) {
+    if (e.status === 403) clear();
+    else {
       setPending(k, true);
       if (base !== undefined) try { rawSet.call(localStorage, `sync_base_${k}`, base); } catch { /* jagah nahi */ }
       fail(e);
@@ -137,10 +139,14 @@ async function pushKey(k) {
 
 // app jab bhi kuch save kare, database me bhi bhejo
 Storage.prototype.setItem = function (k, v) {
+  const old = this === window.localStorage ? this.getItem(k) : null;
   rawSet.call(this, k, v);
   if (this === window.localStorage && token && role !== "teacher" && k === "teacher2_students") return pushLater();
   if (this !== window.localStorage || !token || !shared(k) || remote[k] === String(v)) return;
   dirty = 0;
+  const base = remote[k] ?? old ?? (/^\s*\[/.test(v) ? "[]" : /^\s*\{/.test(v) ? "{}" : null);
+  if (base !== null && localStorage.getItem(`sync_base_${k}`) === null) try { rawSet.call(localStorage, `sync_base_${k}`, base); } catch { /* jagah nahi */ }
+  setPending(k, true);
   clearTimeout(timers[k]);
   timers[k] = setTimeout(async () => { await pushKey(k); delete timers[k]; }, 800);
 };
@@ -183,6 +189,7 @@ async function syncStore() {
 // login ke baad pehle server se data lao
 export async function startSync(newToken, newRole) {
   token = newToken; role = newRole;
+  holdSession();
   if (role !== "teacher") await syncTeachers();
   await syncStudents();
   await syncStore();
@@ -199,11 +206,9 @@ export async function endSync() {
     for (const k of Object.keys(localStorage).filter(shared))
       if (timers[k] || pending.has(k) || (role !== "teacher" && remote[k] !== localStorage.getItem(k))) await pushKey(k);
   } catch (e) { fail(e); }
-  const seen = read("sync_students", {});
-  const unsent = pending.size > 0 || (role !== "teacher" && read("teacher2_students", []).some((x) => !x._id || seen[x._id] !== mark(x)));
   token = "";
-  if (unsent) window.alert("Some changes are not on the server yet, so the data stays on this computer. Log in again with internet to send them.");
-  else Object.keys(localStorage).filter((k) => /^(school_|teacher2_|sync_)/.test(k) || k === "backup_before_sync").forEach((k) => localStorage.removeItem(k));
+  if (unsent()) window.alert("Some changes are not on the server yet, so the data stays on this computer. Log in again with internet to send them.");
+  else wipe();
   window.location.reload();
 }
 
@@ -267,3 +272,29 @@ export async function examSubmit(examToken, answers) {
   }
 }
 examSubmit();
+// ---------- Logout ke baghair band hua browser ----------
+// Server tak na pahuncha hua kuch ho to true
+function unsent() {
+  const students = read("sync_students", {}), teachers = read("sync_teachers", {});
+  return read("sync_pending", []).length > 0
+    || read("teacher2_students", []).some((x) => !x._id || students[x._id] !== mark(x))
+    || read("school_teachers", []).some((t) => t.password && (!t._id || teachers[t.id] !== stamp(t)));
+}
+const saved = () => Object.keys(localStorage).filter((k) => k !== "school_role" && (/^(school_|teacher2_|sync_)/.test(k) || k === "backup_before_sync"));
+function wipe() { saved().forEach((k) => localStorage.removeItem(k)); }
+
+// Login wala har tab ye lock pakre rakhta hai (tab band = lock khatam)
+let held = false;
+function holdSession() {
+  if (held || !navigator.locks) return;
+  held = true;
+  navigator.locks.request("school-session", { mode: "shared" }, () => new Promise(() => {}));
+}
+// App khulte waqt: koi aur tab login nahi aur sab server par hai to saaf karo
+navigator.locks?.request("school-session", { ifAvailable: true }, (lock) => {
+  if (sessionStorage.getItem("just_wiped")) return sessionStorage.removeItem("just_wiped");
+  if (!lock || unsent() || !saved().length) return;
+  wipe();
+  sessionStorage.setItem("just_wiped", "1");
+  window.location.reload(); // memory me pura data bhi nikal jaye
+});
