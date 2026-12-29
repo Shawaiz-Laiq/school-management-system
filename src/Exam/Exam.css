@@ -720,3 +720,48 @@
 /* Urdu (right to left) aur English ek hi jawab mein: har line apni direction khud lagati hai */
 .exam-root .writing-area div, .exam-root .writing-area p, .exam-root .writing-area li { unicode-bidi: plaintext; }
 .exam-root .question-text, .exam-root .option-row span { unicode-bidi: plaintext; }
+
+/* ---------- Bara aur saaf design ---------- */
+.exam-root .exam-topbar { height: 60px; min-height: 60px; padding: 0 18px; }
+.exam-root .course-name { font-size: 18px; }
+.exam-root .timer { width: 76px; height: 76px; font-size: 19px; }
+.exam-root .user-info { font-size: 14px; }
+.exam-root .user-info small { font-size: 12px; }
+.exam-root .user-avatar { width: 42px; height: 42px; }
+.exam-root .exam-layout { grid-template-columns: minmax(0, 1fr) 260px; }
+.exam-root .question-bar { height: 46px; min-height: 46px; padding: 0 18px; font-size: 15px; }
+.exam-root .question-text { height: auto; min-height: 120px; padding: 24px 18px; font-size: 22px; }
+.exam-root .answer-heading, .exam-root .editor-heading { height: auto; padding: 9px 18px; font-size: 15px; }
+.exam-root .options-area { overflow: auto; }
+.exam-root label.option-row { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 16px; width: auto; min-height: 58px; margin: 10px 18px; padding: 0 18px; border: 2px solid #e1e1e1; border-radius: 8px; font-size: 19px; }
+.exam-root label.option-row:hover { border-color: #b7a3dc; background: #faf7ff; }
+.exam-root label.option-row input[type="radio"] { flex: 0 0 22px; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; }
+.exam-root label.option-row span { flex: 1; border: 0; padding: 12px 0; text-align: left; color: #222; }
+.exam-root label.option-row:has(input:checked) { border-color: #7950d1; background: #f1eafd; }
+.exam-root .summary-panel h3 { height: 46px; min-height: 46px; padding: 0 16px; font-size: 16px; }
+.exam-root .question-numbers { gap: 10px; padding: 16px 14px; }
+.exam-root .question-numbers button { height: 40px; min-height: 0; padding: 0; border-radius: 20px; font-size: 14px; }
+.exam-root .summary-stats { padding: 14px; }
+.exam-root .summary-stats > strong { font-size: 28px; }
+.exam-root .summary-stats p { font-size: 15px; }
+.exam-root .legend { padding: 14px; font-size: 13px; }
+.exam-root .exam-footer { height: 76px; min-height: 76px; gap: 16px; padding: 12px 18px; }
+.exam-root .footer-btn { height: 48px; min-width: 108px; font-size: 15px; white-space: nowrap; }
+.exam-root .footer-group { gap: 4px; }
+.exam-root .login-box { width: min(420px, 92%); height: auto; }
+.exam-root .login-title { height: auto; padding: 12px 16px; font-size: 17px; }
+.exam-root .login-fields { padding: 22px 18px 16px; overflow: hidden; }
+.exam-root .login-fields input { height: 46px; margin-bottom: 12px; font-size: 16px; }
+.exam-root .login-fields button { width: 130px; height: 44px; font-size: 15px; }
+.exam-root .login-copyright { position: static; margin-top: calc(21.5vh + 270px); font-size: 12px; }
+
+@media (max-width: 650px) {
+  .exam-root .exam-layout { grid-template-columns: minmax(0, 1fr) 96px; }
+  .exam-root .course-name, .exam-root .user-info { font-size: 11px; }
+  .exam-root .timer { width: 58px; height: 58px; font-size: 14px; }
+  .exam-root .question-text { font-size: 18px; padding: 14px 10px; }
+  .exam-root label.option-row { margin: 8px; padding: 0 10px; font-size: 16px; }
+  .exam-root .question-numbers { grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 8px 6px; }
+  .exam-root .exam-footer { height: auto; flex-wrap: wrap; gap: 6px; padding: 8px; }
+  .exam-root .footer-btn { min-width: 0; height: 40px; font-size: 13px; padding: 0 10px; }
+}

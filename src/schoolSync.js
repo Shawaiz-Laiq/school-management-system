@@ -9,7 +9,7 @@ let token = "", role = "";
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-async function call(path, method = "GET", body) {
+export async function call(path, method = "GET", body) {
   const res = await fetch(`${API}/school/${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || `Server error ${res.status}`), { status: res.status });
@@ -253,9 +253,10 @@ export function useRefresh() {
 const post = async (path, body) => {
   const res = await fetch(`${API}/school/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data.error || `Server error ${res.status}`), { status: res.status });
   return data;
 };
+export const examPing = (token, draft) => post("exam-ping", { token, draft });
 export const examLogin = (id, password) => post("exam-login", { id, password });
 
 // paper pehle is computer par mehfooz, phir server par; net na ho to dobara koshish
@@ -267,6 +268,11 @@ export async function examSubmit(examToken, answers) {
     await post("exam-submit", waiting);
     localStorage.removeItem("pending_exam");
   } catch (e) {
+    // Manager ne roka ya waqt khatam: baar baar na bhejo
+    if (e.status === 423 || e.status === 401) {
+      localStorage.removeItem("pending_exam");
+      return window.alert(`Paper not submitted: ${e.message} Tell your teacher.`);
+    }
     window.alert(`Paper not sent yet: ${e.message}. Keep this page open and tell your teacher.`);
     setTimeout(() => examSubmit(), 15000);
   }

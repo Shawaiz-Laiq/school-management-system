@@ -1,8 +1,8 @@
-import { examLogin, examSubmit } from "../schoolSync";
+import { examLogin, examSubmit, examPing } from "../schoolSync";
 
 import React, { useEffect, useRef, useState } from "react";
 import "./Exam.css";
-import { checkLogin, saveSub } from "./examStore";
+import { saveSub } from "./examStore";
 
 
 function Login({ onLogin }) {
@@ -14,13 +14,8 @@ function Login({ onLogin }) {
         e.preventDefault();
         setError("Please wait...");
         examLogin(username.trim(), password).then(
-            (d) => onLogin({ exam: d.exam, student: d.student, secondsLeft: d.seconds, token: d.token }),
-            (err) => {
-                // demo students sirf is computer par hain
-                const found = checkLogin(username, password);
-                if (found.error) return setError(found.error === "Wrong ID or password." ? err.message : found.error); // asli wajah dikhao
-                onLogin({ exam: found.exam, student: found.student, secondsLeft: found.seconds });
-            }
+            (d) => onLogin({ exam: d.exam, student: d.student, secondsLeft: d.seconds, token: d.token, draft: d.draft }),
+            (err) => setError(err.message) // sirf server faisla karta hai
         );
     }
 
@@ -261,7 +256,7 @@ function AnswerEditor({ value, onChange }) {
     );
 }
 
-function Exam({ exam, student, secondsLeft: left, onFinish, onLogout }) {
+function Exam({ exam, student, secondsLeft: left, token, draft, onFinish, onLogout }) {
     const questions = exam.questions.map(q => ({
         type: q.type === "mcq" ? "mcq" : "written",
         question: q.text,
@@ -269,9 +264,12 @@ function Exam({ exam, student, secondsLeft: left, onFinish, onLogout }) {
         marks: q.marks,
     }));
     const [current, setCurrent] = useState(0);
-    const [answers, setAnswers] = useState({});
-    const [saved, setSaved] = useState({});
-    const [flagged, setFlagged] = useState([]);
+    const [answers, setAnswers] = useState(draft?.answers || {});
+    const [saved, setSaved] = useState(draft?.saved || {});
+    const [flagged, setFlagged] = useState(draft?.flagged || []);
+    const [stopped, setStopped] = useState("");
+    const latest = useRef();
+    latest.current = { answers, saved, flagged };
     const [seconds, setSeconds] = useState(left);
     const [submitted, setSubmitted] = useState(false);
 
@@ -288,8 +286,19 @@ function Exam({ exam, student, secondsLeft: left, onFinish, onLogout }) {
         key => saved[key]
     ).length;
 
+    // har 5 second: jawab server par, aur Manager ne roka to paper band
     useEffect(() => {
-        if (submitted) return;
+        if (!token || submitted || stopped) return;
+        const ping = () => examPing(token, latest.current).then((r) => {
+            if (r.stop) return setStopped(r.stop);
+            setSeconds((now) => (Math.abs(now - r.seconds) > 5 ? Math.max(1, r.seconds) : now));
+        }, () => { /* net nahi, agli baar */ });
+        const timer = setInterval(ping, 5000);
+        return () => clearInterval(timer);
+    }, [token, submitted, stopped]);
+
+    useEffect(() => {
+        if (submitted || stopped) return;
 
         const timer = setInterval(() => {
             setSeconds(previous => {
@@ -304,7 +313,7 @@ function Exam({ exam, student, secondsLeft: left, onFinish, onLogout }) {
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [submitted]);
+    }, [submitted, stopped]);
 
     const sentRef = useRef(false);
 
@@ -382,6 +391,18 @@ function Exam({ exam, student, secondsLeft: left, onFinish, onLogout }) {
         ) {
             setSubmitted(true);
         }
+    }
+
+    if (stopped) {
+        return (
+            <div className="submitted-screen">
+                <div className="submitted-card">
+                    <h1>Paper Stopped</h1>
+                    <p>{stopped} Your answers are kept. When it is turned on again, log in with the same ID and password.</p>
+                    <button onClick={onLogout}>Logout</button>
+                </div>
+            </div>
+        );
     }
 
     if (submitted) {

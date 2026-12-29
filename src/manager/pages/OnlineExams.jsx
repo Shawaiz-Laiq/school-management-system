@@ -1,4 +1,5 @@
-import { useState } from "react";
+import ExamLive from "./ExamLive";
+import { useEffect, useState } from "react";
 import Card from "../../teacher/components/Card";
 import { TEACHERS, subjectsOfClass } from "../../teacher/data/demo";
 import { today, nowHM, fmt, teachesOf } from "../../teacher/components/utils";
@@ -9,6 +10,31 @@ import { Summary,  Submissions } from "../../Exam/OnlineParts";
 const staff = () => TEACHERS.filter((t) => !t.deleted && !t.blocked);
 const chip = (s) => <span className={s === "live" ? "tag ok" : "tag"}>{STATUS[s]}</span>;
 
+let lastOpen = null;
+
+// Sirf band (off) exam ki date aur time badal sakte hain
+function Schedule({ e, onSave }) {
+  const [t, setT] = useState({ date: e.date, start: e.start, minutes: e.minutes });
+  const [note, setNote] = useState("");
+  const set = (x) => { setT({ ...t, [x.target.name]: x.target.value }); setNote(""); };
+  const save = (x) => {
+    x.preventDefault();
+    if (t.date < today()) return setNote("The date cannot be in the past.");
+    if (!(Number(t.minutes) >= 5)) return setNote("Minutes must be 5 or more.");
+    onSave({ ...t, minutes: Math.floor(Number(t.minutes)) });
+    setNote("Saved. Turn the exam on again, and print new admit cards if the date changed.");
+  };
+  return <form onSubmit={save}>
+    <div className="row">
+      <label className="grow">Date<input name="date" type="date" min={today()} required value={t.date} onChange={set} /></label>
+      <label className="grow">Start time<input name="start" type="time" required value={t.start} onChange={set} /></label>
+      <label className="grow">Minutes<input name="minutes" type="number" min="5" required value={t.minutes} onChange={set} /></label>
+    </div>
+    <button className="btn">Save new time</button>
+    {note && <p className="notice" role="status">{note}</p>}
+  </form>;
+}
+
 export function OnlineExams({ go, params }) {
   const [exams, setExams] = useExams();
   const classes = classList();
@@ -17,7 +43,8 @@ export function OnlineExams({ go, params }) {
   const [more, setMore] = useState([]);
   const [note, setNote] = useState("");
   const [back, setBack] = useState("");
-  const [openId, setOpenId] = useState(params?.examId || null);
+  const [openId, setOpenId] = useState(params?.examId || lastOpen);
+  useEffect(() => { lastOpen = openId; }, [openId]); // auto refresh par yehi exam khula rahe
   const set = (e) => setF({ ...f, [e.target.name]: e.target.value });
   const subjects = subjectsOfClass(f.cls);
   const subject = subjects.includes(f.subject) ? f.subject : subjects[0];
@@ -61,7 +88,7 @@ export function OnlineExams({ go, params }) {
           {e.status === "review" && <>
             <p className="notice">Check the questions below. Press OK to add this exam to the online exams.</p>
             <div className="row">
-              <button className="btn" onClick={() => { update({ status: "live", approved: today(), note: "" }); notifyTeacher(e.teacherId, `Online exam is live: ${e.cls}, ${e.subject}`, `Your ${e.subject} paper for class ${e.cls} was approved. It will open on ${fmt(e.date)} at ${e.start}.`); }}>OK, add to online exams</button>
+              <button className="btn" onClick={() => { update({ status: "live", approved: today(), note: "" }); notifyTeacher(e.teacherId, `Online exam is live: ${e.cls}, ${e.subject}`, `Your ${e.subject} paper for class ${e.cls} was approved. It will open on ${fmt(e.date)} at ${e.start}.`); }}>{e.approved ? "Turn exam on again" : "OK, add to online exams"}</button>
             </div>
             <label>Or send it back with a note<textarea rows="2" value={back} onChange={(x) => setBack(x.target.value)} /></label>
             <button className="btn outline" disabled={!back.trim()} onClick={() => { update({ status: "waiting", note: back.trim() }); notifyTeacher(e.teacherId, `Please correct: ${e.cls}, ${e.subject}`, back.trim()); setBack(""); }}>Send back to teacher</button>
@@ -69,10 +96,13 @@ export function OnlineExams({ go, params }) {
           {e.status === "live" && <div className="row">
             <button className="btn" onClick={() => go("Admit Cards", { examId: e.id })}>Admit cards</button>
             <button className="btn outline" onClick={() => go("Online Results", { examId: e.id })}>Student answers</button>
-            <button className="btn outline" onClick={() => update({ status: "review" })}>Take offline</button>
+            <button className="btn outline" onClick={() => window.confirm("Turn this exam off? Students giving it now will be stopped.") && update({ status: "review" })}>Take offline</button>
           </div>}
+          {e.status === "live" && <p className="muted">To change the date or time, press Take offline first.</p>}
+          {e.status !== "live" && <Schedule key={e.id} e={e} onSave={update} />}
           {e.status !== "live" && <button className="btn outline" onClick={() => { if (window.confirm("Delete this exam?")) { setExams((l) => l.filter((x) => x.id !== e.id)); setOpenId(null); } }}>Delete exam</button>}
         </Card>
+        {e.approved && <ExamLive key={e.id} exam={e} />}
         {e.questions.length > 0 && <Card key={e.id} title="Edit questions"><EditQs e={e} onSave={(questions) => setExams((l) => l.map((x) => (x.id === e.id ? { ...x, questions } : x)))} /></Card>}
       </>
     );
