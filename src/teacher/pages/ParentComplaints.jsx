@@ -7,7 +7,7 @@ export default function ParentComplaints({ ctx }) {
   const [f, setF] = useState("All");
   const [draft, setDraft] = useState({});
   const [edit, setEdit] = useState(null);
-  const mine = complaints.filter((c) => classesOf(teacher).includes(c.cls));
+  const mine = complaints.filter((c) => (c.to ? c.to.toLowerCase() === teacher.name.trim().toLowerCase() : classesOf(teacher).includes(c.cls)));
   const shown = mine.filter((c) => f === "All" || (f === "Pending") === !c.reply);
   const send = (c) => {
     if (!draft[c.id]?.trim()) return;
@@ -23,6 +23,7 @@ export default function ParentComplaints({ ctx }) {
           <div className="between"><b>{c.parent}</b><span className={c.reply ? "tag ok" : "tag"}>{c.reply ? "Replied" : "Pending"}</span></div>
           <p><button className="link" onClick={() => go("Student Detail", { key: c.studentKey })}>{studentByKey(c.studentKey).name} ({c.cls})</button> <span className="muted">{fmt(c.date)}</span></p>
           <p>{c.text}</p>
+          {c.status === "Resolved" && <p><span className="tag ok">Resolved by Manager</span></p>}
           {c.reply && edit !== c.id && <p className="muted">Your reply ({fmt(c.replyDate)}): {c.reply}</p>}
           {(!c.reply || edit === c.id) ? (
             <>

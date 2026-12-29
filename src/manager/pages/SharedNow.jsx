@@ -25,10 +25,10 @@ export default function SharedNow({ api, adminKey, students, items, refresh }) {
   useEffect(() => { if (list) load(); }, [refresh]); // eslint-disable-line react-hooks/exhaustive-deps
   const turnOff = async (s, label) => {
     if (!window.confirm(`Turn off ${label} for ${s.name}?`)) return;
-    try { await call("PUT", { students: [{ name: s.name, className: s.cls, [items[label]]: null }] }); await load(); }
+    try { await call("PUT", { students: [{ schoolKey: s.key, name: s.name, className: s.cls, [items[label]]: null }] }); await load(); }
     catch (e) { setNote(e.message); }
   };
-  const onFor = (s) => list.find((x) => x.name === s.name && x.className === s.cls)?.on || [];
+  const onFor = (s) => list.find((x) => (x.schoolKey ? x.schoolKey === s.key : x.name === s.name && x.className === s.cls))?.on || [];
   const shown = students.filter((s) => `${s.father} ${s.name}`.toLowerCase().includes(q.toLowerCase()));
   return <Card title="What is on for each parent">
     <button type="button" className="btn" onClick={load}>{list ? "Refresh" : "Show"}</button>

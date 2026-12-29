@@ -32,8 +32,12 @@ export default function ParentIds() {
         const same = parents.find((p) => p.phone === kids[0].phone && p.name === kids[0].father);
         if (same) return same._id;
         for (const k of kids) {
-          const [found] = await query({ name: k.name, className: k.cls });
-          if (found) return found.parent;
+          const [linked] = await query({ schoolKey: k.key });
+          if (linked) return linked.parent;
+          // Purana record: naam, class aur parent ka phone teeno milne chahiye
+          const old = await query({ name: k.name, className: k.cls });
+          const match = old.find((x) => !x.schoolKey && parents.some((p) => p._id === x.parent && p.phone === k.phone));
+          if (match) return match.parent;
         }
         return null;
       };
@@ -49,11 +53,12 @@ export default function ParentIds() {
         const onServer = await query({ parent: id });
         const fresh = [];
         for (const k of kids) {
-          const old = onServer.find((x) => x.name === k.name);
-          if (!old) fresh.push({ name: k.name, className: k.cls, parent: id });
-          else if (old.className !== k.cls) { // promote ya class badli
-            const res = await fetch(`${API}/admin/students/${old._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", "x-admin-key": key }, body: JSON.stringify({ className: k.cls }) });
-            if (!res.ok) throw new Error(`Could not update the class of ${k.name}.`);
+          const old = onServer.find((x) => x.schoolKey === k.key) || onServer.find((x) => !x.schoolKey && x.name === k.name);
+          if (!old) fresh.push({ schoolKey: k.key, name: k.name, className: k.cls, parent: id });
+          else if (old.schoolKey !== k.key || old.className !== k.cls || old.name !== k.name) { // link, promote ya naam badla
+            const res = await fetch(`${API}/admin/students/${old._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", "x-admin-key": key }, body: JSON.stringify({ schoolKey: k.key, name: k.name, className: k.cls }) });
+            if (!res.ok) throw new Error(`Could not update ${k.name}.`);
+            old.schoolKey = k.key;
             moved++;
           }
         }
@@ -65,7 +70,7 @@ export default function ParentIds() {
         const failed = results.find((r) => r.status === "rejected");
         if (failed) throw failed.reason;
       }
-      setNote(`${slips.length} new parent ID(s), ${added} student(s) added, ${moved} class(es) updated.${slips.length ? " Keep the downloaded file safe." : ""}`);
+      setNote(`${slips.length} new parent ID(s), ${added} student(s) added, ${moved} record(s) updated.${slips.length ? " Keep the downloaded file safe." : ""}`);
     } catch (err) {
       setNote(err instanceof TypeError ? "Could not reach the parent server." : err.message);
     }

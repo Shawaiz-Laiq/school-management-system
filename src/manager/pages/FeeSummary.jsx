@@ -2,9 +2,21 @@ import { useState } from "react";
 import Card from "../../teacher/components/Card";
 import { FEE, CLASSES } from "../../teacher/data/demo";
 import { allStudents, useStored, today } from "../../teacher/components/utils";
-import { Table, usePayments, MONTHS, YEAR } from "../../Reception/components/shared";
+import { Table, usePayments, YEAR } from "../../Reception/components/shared";
+import { getFeeAmount } from "../../Reception/components/feeUtils";
 
 const rs = (n) => `Rs. ${n.toLocaleString()}`;
+// Fee ka hisaab is mahine se; saal badalne par baqi fee ghayab nahi hoti
+const FEE_START = "2026-01";
+const feeMonths = (until) => {
+  const out = [];
+  let [y, m] = FEE_START.split("-").map(Number);
+  for (let ym = FEE_START; ym <= until; ym = `${y}-${String(m).padStart(2, "0")}`) {
+    out.push(ym);
+    if (m === 12) { y += 1; m = 1; } else m += 1;
+  }
+  return out;
+};
 // Discount sirf Tuition fee par, un mahino par jo abhi jama nahi hue
 const off = (d) => (!d ? 0 : d.kind === "percent" ? Math.round((FEE.Tuition * d.value) / 100) : Math.min(FEE.Tuition, Number(d.value)));
 export const discountText = (d) => (d.kind === "percent" ? `${d.value}% (${rs(off(d))} per month)` : `${rs(off(d))} per month`);
@@ -12,15 +24,19 @@ export const discountText = (d) => (d.kind === "percent" ? `${d.value}% (${rs(of
 // Ek student ki fee: jama, baqi (Tuition + Lab, is mahine tak) aur discount
 export const studentFee = (payments, discounts, s) => {
   const month = today().slice(0, 7);
-  const mine = payments.filter((p) => p.key === s.key && p.month.startsWith(YEAR));
-  const cut = off(discounts[s.key]);
+  const mine = payments.filter((p) => p.key === s.key && p.month >= FEE_START);
+  const d0 = discounts[s.key], tuition = getFeeAmount(s, "Tuition");
+  const cut = !d0 ? 0 : Math.min(tuition, d0.kind === "percent" ? Math.round((tuition * d0.value) / 100) : Number(d0.value));
   let left = 0, disc = 0;
-  MONTHS.filter((m) => m <= month && m >= (s.admitted || "").slice(0, 7)).forEach((m) => ["Tuition", "Lab"].forEach((t) => {
+  const due = [];
+  feeMonths(month).filter((m) => m >= (s.admitted || "").slice(0, 7)).forEach((m) => ["Tuition", "Lab"].forEach((t) => {
     if (mine.some((p) => p.month === m && p.type === t)) return;
     const d = t === "Tuition" ? cut : 0;
-    left += FEE[t] - d; disc += d;
+    const amount = getFeeAmount(s, t) - d;
+    left += amount; disc += d;
+    due.push({ month: m, type: t, amount });
   }));
-  return { paid: mine.reduce((a, p) => a + p.amount, 0), left, disc };
+  return { paid: mine.filter((p) => p.month.startsWith(YEAR)).reduce((a, p) => a + p.amount, 0), left, disc, due };
 };
 
 function useFees() {

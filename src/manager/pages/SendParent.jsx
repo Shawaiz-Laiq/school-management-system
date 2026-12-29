@@ -13,7 +13,7 @@ import { getExams, getSubs } from "../../Exam/examStore";
 
 const API = "https://schoolsyetem.vercel.app/api";
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const ITEMS = { "Class teachers": "teachers", "Attendance": "attendance", "Class time table": "classTable", "Admit card": "admit", "Overall progress": "progress", "School information": "info", "Student photo": "photo", "Exam time table": "examTable", "Monthly test time table": "testTable", "Monthly test result": "monthlyTest", "Exam result": "exam", "Online exam result": "online", "Paper recheck": "recheckOpen" };
+const ITEMS = { "Fees": "fees", "Class teachers": "teachers", "Attendance": "attendance", "Class time table": "classTable", "Admit card": "admit", "Overall progress": "progress", "School information": "info", "Student photo": "photo", "Exam time table": "examTable", "Monthly test time table": "testTable", "Monthly test result": "monthlyTest", "Exam result": "exam", "Online exam result": "online", "Paper recheck": "recheckOpen" };
 const sum = (list) => list.reduce((a, v) => a + Number(v), 0);
 
 // Sirf wohi cheezein jo manager ne chuni hain
@@ -90,10 +90,19 @@ function classTeachers(cls) {
   }).sort((a, b) => b.head - a.head);
 }
 
+// Jama aur baqi fee (is saal ki)
+function feeList(s, payments, discounts) {
+  const { left, due } = studentFee(payments, discounts, s);
+  const paid = payments.filter((p) => p.key === s.key)
+    .map((p, i) => ({ _id: `p${i}`, date: p.date || p.month, title: `${p.type} fee ${p.month}`, method: p.method || "-", amount: Number(p.amount), status: "Paid" }));
+  const unpaid = due.map((d) => ({ _id: `${d.type}-${d.month}`, date: d.month, title: `${d.type} fee ${d.month}`, method: "-", amount: d.amount, status: "Unpaid" }));
+  return { left, due: due[0]?.month || "-", list: [...unpaid, ...paid] };
+}
+
 export function pack(s, item, remove, att) {
-  if (remove) return { name: s.name, className: s.cls, [ITEMS[item]]: null };
+  if (remove) return { schoolKey: s.key, name: s.name, className: s.cls, [ITEMS[item]]: null };
   const items = [item];
-  const out = { name: s.name, className: s.cls };
+  const out = { schoolKey: s.key, name: s.name, className: s.cls };
   const marks = read("teacher2_marks", {});
   const result = (type) => read("teacher2_papers", PAPERS)
     .filter((p) => p.cls === s.cls && (p.type || "Monthly Test") === type && marks[`${p.id}|${s.key}`])
@@ -140,7 +149,7 @@ export default function SendParent() {
     const finals = read("teacher2_finalReports", {});
     const ready = item === "Overall progress" && !remove ? allowed.filter((s) => finals[`${s.key}|${sessionStart().slice(0, 4)}`]) : allowed;
     if (item === "Overall progress" && !remove && !ready.length) return setNote("Make the final report first: Students, Overall Progress Reports.");
-    const list = ready.filter((s) => remove || item !== "Admit card" || read("school_examdesk", []).some((p) => p.cls === s.cls)).map((s) => ({ ...pack(s, item, remove, att), ...(item === "School information" && !remove ? { info: schoolInfo(message.trim()) } : {}) }));
+    const list = ready.filter((s) => remove || item !== "Admit card" || read("school_examdesk", []).some((p) => p.cls === s.cls)).map((s) => ({ ...pack(s, item, remove, att), ...(item === "Fees" && !remove ? { fees: feeList(s, payments, discounts) } : {}), ...(item === "School information" && !remove ? { info: schoolInfo(message.trim()) } : {}) }));
     if (!list.length) return setNote("No student has a cleared fee in this list.");
     setNote("Sending...");
     try {
