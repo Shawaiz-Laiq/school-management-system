@@ -1,5 +1,6 @@
 // Students aur teachers ko school database ke saath barabar rakhta hai
 import { useState, useEffect } from "react";
+import { diff } from "./diff";
 import { DB, TEACHERS, dropDemo, isDemoTeacher } from "./teacher/data/demo";
 import { allStudents } from "./teacher/components/utils";
 
@@ -116,12 +117,21 @@ async function pushKey(k) {
   const value = localStorage.getItem(k);
   if (value === null || value === remote[k]) { if (pending.has(k)) setPending(k, false); return; }
   if (remote[k] === undefined && (value === "{}" || value === "[]")) return; // khali data upload nahi
+  // base = wo data jo is screen ne dekha tha
+  const base = localStorage.getItem(`sync_base_${k}`) ?? remote[k];
   try {
-    await call(`store/${encodeURIComponent(k)}`, "PUT", { value });
+    const path = `store/${encodeURIComponent(k)}`;
+    if (base === undefined) await call(path, "PUT", { value });
+    else await call(path, "PATCH", { ops: diff(JSON.parse(base), JSON.parse(value)) });
     remote[k] = value;
     setPending(k, false);
+    localStorage.removeItem(`sync_base_${k}`);
   } catch (e) {
-    if (e.status !== 403) { setPending(k, true); fail(e); }
+    if (e.status !== 403) {
+      setPending(k, true);
+      if (base !== undefined) try { rawSet.call(localStorage, `sync_base_${k}`, base); } catch { /* jagah nahi */ }
+      fail(e);
+    }
   }
 }
 
@@ -146,8 +156,8 @@ async function syncStore() {
     const { key } = row;
     let { value } = row;
     if (timers[key]) continue; // abhi bheja ja raha hai
-    remote[key] = value;
     if (pending.has(key)) { await pushKey(key); continue; } // pehle apna change bhejo
+    remote[key] = value;
     // jama kiye hue paper kabhi na mitayen: is computer wale bhi shamil karo
     if (key === "school_onlinesub") {
       const server = JSON.parse(value);
@@ -176,6 +186,25 @@ export async function startSync(newToken, newRole) {
   if (role !== "teacher") await syncTeachers();
   await syncStudents();
   await syncStore();
+}
+
+// Logout: pehle bacha hua data bhejo, phir is computer se saaf karo
+export async function endSync() {
+  try {
+    clearTimeout(timer);
+    Object.values(timers).forEach(clearTimeout);
+    await queue;
+    if (role !== "teacher") await pushStudents();
+    if (role === "manager") for (const t of TEACHERS) await pushTeacher(t);
+    for (const k of Object.keys(localStorage).filter(shared))
+      if (timers[k] || pending.has(k) || (role !== "teacher" && remote[k] !== localStorage.getItem(k))) await pushKey(k);
+  } catch (e) { fail(e); }
+  const seen = read("sync_students", {});
+  const unsent = pending.size > 0 || (role !== "teacher" && read("teacher2_students", []).some((x) => !x._id || seen[x._id] !== mark(x)));
+  token = "";
+  if (unsent) window.alert("Some changes are not on the server yet, so the data stays on this computer. Log in again with internet to send them.");
+  else Object.keys(localStorage).filter((k) => /^(school_|teacher2_|sync_)/.test(k) || k === "backup_before_sync").forEach((k) => localStorage.removeItem(k));
+  window.location.reload();
 }
 
 export async function teacherLogin(id, password) {

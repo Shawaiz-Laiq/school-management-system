@@ -75,9 +75,9 @@ export function FeeHistory({ student }) {
   const [payments] = usePayments();
   const mine = payments.filter((p) => p.key === student.key);
   return (
-    <Card title={`Fees ${YEAR}, ${student.name} (${student.cls})`}>
+    <Card title={`Fee history, ${student.name} (${student.cls})`}>
       <PrintButton label="Print fee history" />
-      <Table head={["Month", "Fee", "Amount", "Paid on", "Method"]} rows={MONTHS.flatMap((m) => {
+      <Table head={["Month", "Fee", "Amount", "Paid on", "Method"]} rows={Array.from({ length: Number(YEAR) - 2025 }, (_, i) => MONTHS.map((m) => `${2026 + i}${m.slice(4)}`)).flat().flatMap((m) => {
         const paid = mine.filter((p) => p.month === m);
         const due = ["Tuition", "Lab"].filter((t) => !paid.some((p) => p.type === t));
         return [...paid.map((p) => [m, p.type, `Rs. ${p.amount.toLocaleString()}`, fmt(p.date), p.method]), ...due.map((t) => [m, t, "-", <span className="tag">Not paid</span>, "-"])];

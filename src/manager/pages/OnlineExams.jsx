@@ -40,7 +40,7 @@ export function OnlineExams({ go, params }) {
     const made = list.map((sub, i) => {
       if (i) do { day.setDate(day.getDate() + 1); } while (day.getDay() % 6 === 0);
       const tid = sub === subject ? teacherId : (staff().find((t) => teachesOf(t, f.cls).includes(sub))?.id || teacherId);
-      return { id: Date.now() + i, cls: f.cls, subject: sub, teacherId: tid, date: day.toLocaleDateString("en-CA"), start: f.start, minutes: n("minutes"), mcqCount: n("mcqCount"), qCount: n("qCount"), mcqMarks: n("mcqMarks"), qMarks: n("qMarks"), status: "waiting", questions: [], note: "", created: today() };
+      return { id: Date.now() + i, salt: crypto.randomUUID(), cls: f.cls, subject: sub, teacherId: tid, date: day.toLocaleDateString("en-CA"), start: f.start, minutes: n("minutes"), mcqCount: n("mcqCount"), qCount: n("qCount"), mcqMarks: n("mcqMarks"), qMarks: n("qMarks"), status: "waiting", questions: [], note: "", created: today() };
     });
     setExams((l) => [...l, ...made]);
     made.forEach((exam) => notifyTeacher(exam.teacherId, `Online exam: class ${exam.cls}, ${exam.subject}`, `Please make the paper: ${exam.mcqCount} MCQs and ${exam.qCount} written questions.\n${fmt(exam.date)} at ${exam.start}, ${exam.minutes} minutes.\nOpen Online Exam in your menu.`));

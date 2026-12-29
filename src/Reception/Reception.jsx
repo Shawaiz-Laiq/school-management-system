@@ -1,4 +1,4 @@
-import { useRefresh } from "../schoolSync";
+import { useRefresh, endSync } from "../schoolSync";
 import staffLogin from "../staffLogin";
 import { useState } from "react";
 import "./Reception.css";
@@ -73,7 +73,7 @@ export default function Reception() {
       <aside className={`side ${open ? "open" : ""}`}>
         <div className="who"><b>Reception</b></div>
         <nav className="nav">{Object.keys(PAGES).map((n) => <button key={n} aria-current={nav.page === n ? "page" : undefined} onClick={() => go(n)}>{n}</button>)}</nav>
-        <button className="btn outline logout" onClick={() => setUser(false)}>Log out</button>
+        <button className="btn outline logout" onClick={endSync}>Log out</button>
       </aside>
       <main className="content"><div className="page">
         <header className="card head"><div className="title"><h1>{nav.page}</h1>

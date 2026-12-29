@@ -1,4 +1,4 @@
-import { useRefresh } from "../schoolSync";
+import { useRefresh, endSync } from "../schoolSync";
 import staffLogin from "../staffLogin";
 import { useState } from "react";
 import "../Reception/Reception.css";
@@ -132,7 +132,7 @@ function ManagerApp() {
       <div className="brand"><span className="logo">{SCHOOL.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span><div><b>{SCHOOL}</b><span>Manager panel</span></div></div>
       <div className="who"><p className="muted">Logged in</p><b>Manager</b></div>
       <nav className="nav">{SECTIONS.map(([label, groups]) => <div key={label}><p className="nav-label">{label}</p>{groups.map((g) => <button key={g} aria-current={g === group ? "page" : undefined} onClick={() => go(Object.keys(MENU[g])[0])}><span className="ico">{ICON[g]}</span>{g}</button>)}</div>)}</nav>
-      <button className="btn outline logout" onClick={() => setUser(false)}>Log out</button>
+      <button className="btn outline logout" onClick={endSync}>Log out</button>
     </aside>
     <main className="content"><div className="page">
       <div className="seg">{Object.keys(MENU[group]).map((t) => <button key={t} aria-pressed={t === nav.tab} onClick={() => go(t)}>{t}</button>)}</div>

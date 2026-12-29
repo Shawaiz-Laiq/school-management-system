@@ -55,7 +55,7 @@ export default function AdmitCards({ params = {} }) {
           <div className="ab">
             <div className="grid2">{[["Student", s.name], ["Father", s.father], ["Class", exam.cls], ["Roll number", s.roll], ["Admit card no.", seat(exam, s).no], ["Room / desk", `${seat(exam, s).room} / ${seat(exam, s).desk}`]].map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
             <div className="when">{exam.subject}, {fmt(exam.date)} ({dayName(exam.date)}), {exam.start} to {endHM(exam)} ({exam.minutes} minutes)</div>
-            <div className="cred"><div><span>Login ID</span><b>{studentExamId(s)}</b></div><div><span>Password</span><b>{examPassword(exam.id, s.key)}</b></div></div>
+            <div className="cred"><div><span>Login ID</span><b>{studentExamId(s)}</b></div><div><span>Password</span><b>{examPassword(exam.id, s.key, exam.salt)}</b></div></div>
             <ul><li>Login on the Student Exam page on the exam day, at the start time.</li><li>This password opens only the {exam.subject} paper. It will not open any other paper.</li><li>Do not share your password with anyone.</li></ul>
             <div className="sg"><span>Student</span><span>Exam Controller</span></div>
           </div>

@@ -91,12 +91,12 @@ function classTeachers(cls) {
 }
 
 // Jama aur baqi fee (is saal ki)
-function feeList(s, payments, discounts) {
+export function feeList(s, payments, discounts) {
   const { left, due } = studentFee(payments, discounts, s);
   const paid = payments.filter((p) => p.key === s.key)
     .map((p, i) => ({ _id: `p${i}`, date: p.date || p.month, title: `${p.type} fee ${p.month}`, method: p.method || "-", amount: Number(p.amount), status: "Paid" }));
   const unpaid = due.map((d) => ({ _id: `${d.type}-${d.month}`, date: d.month, title: `${d.type} fee ${d.month}`, method: "-", amount: d.amount, status: "Unpaid" }));
-  return { left, due: due[0]?.month || "-", list: [...unpaid, ...paid] };
+  return { left, due: due[0]?.month || "-", list: [...unpaid, ...paid], account: read("school_payaccount", "") };
 }
 
 export function pack(s, item, remove, att) {
@@ -138,6 +138,7 @@ export default function SendParent() {
   const [payments] = usePayments();
   const discounts = read("teacher2_discounts", {});
   const [note, setNote] = useState("");
+  const [account, setAccount] = useState(() => read("school_payaccount", ""));
   const students = allStudents().filter((s) => !s.deleted && (cls === "All" || s.cls === cls));
   const send = async (e) => {
     e.preventDefault();
@@ -178,6 +179,7 @@ export default function SendParent() {
       <label>Student<select value={who} onChange={(e) => setWho(e.target.value)}><option value="all">Everyone in this list ({students.length})</option>{students.map((s) => <option key={s.key} value={s.key}>{s.name} ({s.cls})</option>)}</select></label>
       <p className="notice">Choose one thing</p>
       <div className="seg">{Object.keys(ITEMS).map((i) => <button type="button" key={i} aria-pressed={item === i} onClick={() => { setItem(i); setNote(""); }}>{i}</button>)}</div>
+      {item === "Fees" && <label>School account for online payment (bank / JazzCash). Leave empty to turn Pay Online off.<textarea rows="3" value={account} onChange={(e) => { setAccount(e.target.value); localStorage.setItem("school_payaccount", JSON.stringify(e.target.value)); }} /></label>}
       {item === "School information" && <label>Message to parents (optional)<textarea rows="4" value={message} onChange={(e) => setMessage(e.target.value)} /></label>}
       {item === "Admit card" && <label>Who gets the admit card<select value={paidOnly ? "paid" : "all"} onChange={(e) => setPaidOnly(e.target.value === "paid")}><option value="all">All students</option><option value="paid">Only students with no pending fee ({students.filter((s) => (who === "all" || s.key === who) && studentFee(payments, discounts, s).left === 0).length})</option></select></label>}
       <div className="row">

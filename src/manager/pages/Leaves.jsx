@@ -13,7 +13,7 @@ const days = (from, to) => {
 
 // Manzoor leave teacher ki attendance me bhi save hoti hai
 function saveForTeacher(leave, approved) {
-  const s = allStudents().find((x) => !x.deleted && x.name === leave.student?.name && x.cls === leave.student?.className);
+  const s = allStudents().find((x) => !x.deleted && (leave.student?.schoolKey ? x.key === leave.student.schoolKey : x.name === leave.student?.name && x.cls === leave.student?.className));
   if (!s) return false;
   const leaves = read("school_leaves"), att = read("teacher2_attendance");
   days(leave.from, leave.to).forEach((date) => {

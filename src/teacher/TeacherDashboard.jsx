@@ -1,5 +1,5 @@
 import { useRefresh } from "../schoolSync";
-import { teacherLogin } from "../schoolSync";
+import { teacherLogin, endSync } from "../schoolSync";
 import { useState } from "react";
 import "./TeacherDashboard.css";
 import "./teacher-extra.css";
@@ -106,5 +106,5 @@ function Shell({ teacher, logout }) {
 
 export default function TeacherDashboard() {
   const [teacher, setTeacher] = useState(null);
-  return <>{teacher ? <Shell teacher={teacher} logout={() => setTeacher(null)} /> : <Login onLogin={setTeacher} />}<ThemeToggle /></>;
+  return <>{teacher ? <Shell teacher={teacher} logout={endSync} /> : <Login onLogin={setTeacher} />}<ThemeToggle /></>;
 }

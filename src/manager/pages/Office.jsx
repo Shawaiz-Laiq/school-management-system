@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Card from "../../teacher/components/Card";
 import { DB, persist, getSaved, putSaved, TEACHERS, CLASSES, PARENT_COMPLAINTS, MESSAGES } from "../../teacher/data/demo";
-import { useStored, studentByKey, studentsOf, dayCounts, today, nowHM } from "../../teacher/components/utils";
+import { useStored, studentByKey, studentsOf, allStudents, dayCounts, today, nowHM } from "../../teacher/components/utils";
 import { Table, useTeacherStatus } from "../../Reception/components/shared";
 
 import { Parents } from "./People";
@@ -44,9 +44,18 @@ async function sendToParent(c, key) {
   };
   const s = studentByKey(c.studentKey);
   if (!s) throw new Error("Student not found.");
-  const [found] = await call(`students?${new URLSearchParams({ name: s.name, className: s.cls })}`);
-  if (!found) throw new Error(`${s.name} is not on the parent server. Create the parent ID first.`);
+  const [found] = await call(`students?${new URLSearchParams({ schoolKey: s.key })}`);
+  if (!found) throw new Error(`${s.name} is not on the parent server. Create the parent ID first (Create parent IDs).`);
   await call("complaints", { student: found._id, by: "teacher", name: TEACHERS.find((t) => t.id === c.by)?.name || c.by, text: c.cat ? `${c.cat}: ${c.text}` : c.text });
+}
+
+// Parent ki complaint par jawab / Resolved parent app tak (id = server wali)
+async function patchComplaint(c, body, key) {
+  if (!/^[a-f0-9]{24}$/.test(String(c.id))) return;
+  if (!key) throw new Error("Type the admin key first.");
+  const res = await fetch(`${API}/admin/complaints/${c.id}`, { method: "PATCH", headers: { "Content-Type": "application/json", "x-admin-key": key }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
 }
 
 export function Approvals() {
@@ -68,6 +77,14 @@ export function Approvals() {
     }
     setBusy(null);
   };
+  const sendReply = async (c, resolve) => {
+    try {
+      setNote("Sending...");
+      await patchComplaint(c, { ...(c.reply && { reply: c.reply }), status: resolve || c.resolved ? "Resolved" : "Replied" }, key);
+      setList((old) => old.map((x) => (x.id === c.id ? { ...x, replySent: c.reply, resolved: resolve || x.resolved } : x)));
+      setNote("Parent app updated.");
+    } catch (e) { setNote(e instanceof TypeError ? "Could not reach the parent server." : e.message); }
+  };
   return <>
     <Card title="Teacher messages to parents">
       <label>Admin key<input type="password" value={key} onChange={(e) => setKey(e.target.value)} /></label>
@@ -77,7 +94,7 @@ export function Approvals() {
     </Card>
     <Card title="Parent complaints">
       <Table head={["Student", "Complaint", "Teacher reply", "Status"]} rows={list.map((c) => [who(c), c.text, c.reply || "-",
-        c.resolved ? "Resolved" : <button className="btn sm" onClick={() => setList(list.map((x) => (x.id === c.id ? { ...x, resolved: true } : x)))}>Resolve</button>])} />
+        <div className="row">{c.reply && c.replySent !== c.reply && <button className="btn sm" onClick={() => sendReply(c)}>Send reply to parent</button>}{c.resolved ? "Resolved" : <button className="btn outline sm" onClick={() => sendReply(c, true)}>Resolve</button>}</div>])} />
     </Card>
   </>;
 }
@@ -86,16 +103,36 @@ export function Broadcast() {
   const [messages, setMessages] = useStored("messages", MESSAGES);
   const [f, setF] = useState({ to: "teachers", subject: "", body: "" });
   const [note, setNote] = useState("");
+  const [key, setKey] = useState("");
   const set = (e) => setF({ ...f, [e.target.name]: e.target.value });
-  const send = (e) => {
+  const toParents = async () => {
+    const message = { date: today(), subject: f.subject, body: f.body };
+    const students = allStudents().filter((s) => !s.deleted).map((s) => ({ schoolKey: s.key, name: s.name, className: s.cls, message }));
+    let sent = 0, missing = 0;
+    for (let i = 0; i < students.length; i += 25) {
+      const res = await fetch(`${API}/admin/share`, { method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": key }, body: JSON.stringify({ students: students.slice(i, i + 25) }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+      sent += data.sent; missing += data.missing.length;
+    }
+    return `Sent for ${sent} student(s).${missing ? ` ${missing} have no parent ID yet.` : ""}`;
+  };
+  const send = async (e) => {
     e.preventDefault();
+    let result = "Message saved.";
+    if (f.to === "parents") {
+      setNote("Sending...");
+      try { result = await toParents(); }
+      catch (err) { return setNote(err instanceof TypeError ? "Could not reach the parent server." : err.message); }
+    }
     const base = { from: "Manager", subject: f.subject, body: f.body, date: today(), time: nowHM(), read: false };
     const added = f.to === "parents" ? [{ ...base, id: Date.now(), t: "parents", folder: "sent", to: "All parents" }]
       : TEACHERS.filter((t) => !t.deleted && (f.to === "teachers" || f.to === t.id)).map((t, i) => ({ ...base, id: Date.now() + i, t: t.id, folder: "inbox", to: t.name }));
-    setMessages([...messages, ...added]); setF({ ...f, subject: "", body: "" }); setNote("Message saved.");
+    setMessages([...messages, ...added]); setF({ ...f, subject: "", body: "" }); setNote(result);
   };
   return <Card title="Send message"><form onSubmit={send}>
     <label>To<select name="to" value={f.to} onChange={set}><option value="teachers">All teachers</option><option value="parents">All parents</option>{TEACHERS.filter((t) => !t.deleted).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+    {f.to === "parents" && <label>Admin key<input type="password" required value={key} onChange={(e) => setKey(e.target.value)} /></label>}
     <label>Subject<input name="subject" required value={f.subject} onChange={set} /></label>
     <label>Message<textarea name="body" rows="5" required value={f.body} onChange={set} /></label>
     <button className="btn">Send</button>{note && <p className="notice">{note}</p>}

@@ -37,9 +37,9 @@ export const startsIn = (e) => mins(e.start) * 60 - nowSec();
 // ID aur password (admit card par chhapte hain). Password har exam aur har student ka alag hai.
 export const studentExamId = (s) => s.gr || s.key;
 const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export const examPassword = (examId, studentKey) => {
+export const examPassword = (examId, studentKey, salt = "") => {
   let h = 2166136261;
-  for (const c of `${examId}|${studentKey}|school`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  for (const c of `${examId}|${studentKey}|school${salt}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   let out = "";
   for (let i = 0; i < 6; i++) { out += ALPHA[h % 31]; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; }
   return out;
@@ -50,7 +50,7 @@ export function checkLogin(id, pw) {
   const s = allStudents().find((x) => !x.deleted && studentExamId(x).toLowerCase() === id.trim().toLowerCase());
   const p = pw.trim().toUpperCase();
   if (!s || !p) return { error: "Wrong ID or password." };
-  const exam = getExams().find((e) => e.status === "live" && e.cls === s.cls && examPassword(e.id, s.key) === p);
+  const exam = getExams().find((e) => e.status === "live" && e.cls === s.cls && examPassword(e.id, s.key, e.salt) === p);
   if (!exam) return { error: "Wrong ID or password." };
   if (getSubs().some((x) => x.examId === exam.id && x.studentKey === s.key)) return { error: `You have already submitted the ${exam.subject} paper.` };
   const t = today();

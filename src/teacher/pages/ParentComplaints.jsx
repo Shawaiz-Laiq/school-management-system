@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Card from "../components/Card";
-import { today, fmt, classesOf, studentByKey } from "../components/utils";
+import { today, fmt, classesOf, teachesOf, studentByKey } from "../components/utils";
 
 export default function ParentComplaints({ ctx }) {
   const { teacher, complaints, setComplaints, go } = ctx;
@@ -14,7 +14,18 @@ export default function ParentComplaints({ ctx }) {
     setComplaints(complaints.map((x) => (x.id === c.id ? { ...x, reply: draft[c.id].trim(), replyDate: today() } : x)));
     setEdit(null);
   };
-  return (
+  let requests = [];
+  try { requests = JSON.parse(localStorage.getItem("teacher2_requests")) || []; } catch { /* empty */ }
+  requests = requests.filter((r) => (r.kind === "meetings" ? r.teacher.toLowerCase() === teacher.name.trim().toLowerCase() : teachesOf(teacher, r.cls).includes(r.subject)));
+  return (<>
+    {!!requests.length && <Card title="Meetings and paper rechecks">
+      {requests.map((r) => (
+        <article className="item" key={r.id}>
+          <div className="between"><b>{r.kind === "meetings" ? "Meeting" : `Recheck: ${r.subject}`}, {r.name} ({r.cls})</b><span className="tag">{r.status}</span></div>
+          <p className="muted">{[r.date, r.time, r.text].filter(Boolean).join(" · ")}</p>
+        </article>
+      ))}
+    </Card>}
     <Card title="Complaints from parents">
       <div className="seg">{["All", "Pending", "Replied"].map((x) => <button key={x} aria-pressed={f === x} onClick={() => setF(x)}>{x}</button>)}</div>
       {shown.length === 0 && <p className="muted">Nothing here.</p>}
@@ -34,5 +45,5 @@ export default function ParentComplaints({ ctx }) {
         </article>
       ))}
     </Card>
-  );
+  </>);
 }

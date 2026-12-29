@@ -34,7 +34,7 @@ export default function AllAttendance({ ctx }) {
       </table></div>
       <div className="row">
         <button className="btn outline" disabled={ym <= "2026-01"} onClick={() => move(-1)}>Previous month</button>
-        <button className="btn outline" disabled={ym >= "2026-12"} onClick={() => move(1)}>Next month</button>
+        <button className="btn outline" disabled={ym >= today().slice(0, 7)} onClick={() => move(1)}>Next month</button>
       </div>
     </Card>
   );

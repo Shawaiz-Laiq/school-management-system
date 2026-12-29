@@ -14,7 +14,7 @@ export function TimeTables() {
 }
 export function Information() {
   return <><Card title="Timings"><Table head={["What", "When"]} rows={INFO.timings} /></Card>
-    {[["Notices", INFO.notices], ["Rules", INFO.rules], ["Holidays 2026", HOLIDAYS.map(fmt)], ["Phone numbers", CONTACTS.map((c) => `${c.role}: ${c.name}, ${c.phone}`)]].map(([t, l]) => <Card key={t} title={t}><ul>{l.map((x) => <li key={x}>{x}</li>)}</ul></Card>)}
+    {[["Notices", INFO.notices], ["Rules", INFO.rules], ["Holidays", HOLIDAYS.map(fmt)], ["Phone numbers", CONTACTS.map((c) => `${c.role}: ${c.name}, ${c.phone}`)]].map(([t, l]) => <Card key={t} title={t}><ul>{l.map((x) => <li key={x}>{x}</li>)}</ul></Card>)}
     {Object.entries(getSaved("extra")).filter(([, v]) => v !== null).map(([t, v]) => <Card key={t} title={t}><p style={{ whiteSpace: "pre-wrap" }}>{v}</p></Card>)}</>;
 }
 export function YourDetails() {
