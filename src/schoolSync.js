@@ -134,8 +134,11 @@ async function pushKey(k) {
   const base = localStorage.getItem(`sync_base_${k}`) ?? remote[k];
   try {
     const path = `store/${encodeURIComponent(k)}`;
-    if (base === undefined) await call(path, "PUT", { value });
-    else await call(path, "PATCH", { ops: diff(JSON.parse(base), JSON.parse(value)) });
+    // sada text (jaise rooms ki list) JSON nahi hota, usay poora bhejo
+    const json = (t) => { try { return JSON.parse(t); } catch { return undefined; } };
+    const before = json(base), after = json(value);
+    if (before === undefined || after === undefined) await call(path, "PUT", { value });
+    else await call(path, "PATCH", { ops: diff(before, after) });
     remote[k] = value;
     if (localStorage.getItem(k) === value) clear();
     else rawSet.call(localStorage, `sync_base_${k}`, value); // beech me naya change aa gaya

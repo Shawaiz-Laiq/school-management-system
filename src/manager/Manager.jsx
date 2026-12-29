@@ -141,7 +141,7 @@ function ManagerApp() {
       <header className="card head"><div className="title"><h1>{nav.tab}</h1>
         <div className="help"><button className="help-btn" aria-label="Help" aria-expanded={help} onClick={() => setHelp(!help)}>?</button>{help && <div className="help-pop">{HELP[group]}</div>}</div>
       </div></header>
-      <GetKey />
+      {group === "Parents" && <GetKey />}
       <div className="stack" key={nav.tab + JSON.stringify(nav.params)}><Page params={nav.params} key={fresh} go={go} /></div>
       {group === "Home" && <HelpBot menu={MENU} go={go} />}
     </div></main>

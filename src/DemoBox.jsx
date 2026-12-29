@@ -1,7 +1,7 @@
 import { useState } from "react";
 // Sirf DEMO server ke IDs yahan likhein (nakli data). Asli school ke password ya key kabhi nahi.
 const SHOW_DEMO = true; // false karne se box aur button chhup jate hain
-const ADMIN_KEY = "adminkey"; // sirf demo server wali key
+const ADMIN_KEY = "change-this-secret"; // sirf demo server wali key
 
 export function GetKey() {
   const [show, setShow] = useState(false);
