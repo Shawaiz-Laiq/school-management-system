@@ -1,3 +1,4 @@
+import { examLogin, examSubmit } from "../schoolSync";
 
 import React, { useEffect, useRef, useState } from "react";
 import "./Exam.css";
@@ -11,9 +12,16 @@ function Login({ onLogin }) {
 
     function submit(e) {
         e.preventDefault();
-        const found = checkLogin(username, password);
-        if (found.error) return setError(found.error);
-        onLogin({ exam: found.exam, student: found.student, secondsLeft: found.seconds });
+        setError("Please wait...");
+        examLogin(username.trim(), password).then(
+            (d) => onLogin({ exam: d.exam, student: d.student, secondsLeft: d.seconds, token: d.token }),
+            (err) => {
+                // demo students sirf is computer par hain
+                const found = checkLogin(username, password);
+                if (found.error) return setError(err.message);
+                onLogin({ exam: found.exam, student: found.student, secondsLeft: found.seconds });
+            }
+        );
     }
 
     return (
@@ -604,6 +612,7 @@ export default function App() {
 
     function finish(answers) {
         const { exam, student } = session;
+        if (session.token) return examSubmit(session.token, answers); // server marks lagata hai
         const mcq = exam.questions.map((q, i) => (q.type === "mcq" ? i : -1)).filter(i => i >= 0);
         const got = mcq.reduce((sum, i) => sum + (answers[i] === exam.questions[i].options[exam.questions[i].answer] ? exam.questions[i].marks : 0), 0);
         const max = mcq.reduce((sum, i) => sum + exam.questions[i].marks, 0);

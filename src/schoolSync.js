@@ -1,4 +1,5 @@
 // Students aur teachers ko school database ke saath barabar rakhta hai
+import { useState, useEffect } from "react";
 import { DB, TEACHERS } from "./teacher/data/demo";
 
 export const API = "https://schoolsyetem.vercel.app/api";
@@ -120,8 +121,9 @@ Storage.prototype.setItem = function (k, v) {
   rawSet.call(this, k, v);
   if (this === window.localStorage && token && role !== "teacher" && k === "teacher2_students") return pushLater();
   if (this !== window.localStorage || !token || !shared(k) || remote[k] === String(v)) return;
+  dirty = 0;
   clearTimeout(timers[k]);
-  timers[k] = setTimeout(() => pushKey(k), 800);
+  timers[k] = setTimeout(async () => { await pushKey(k); delete timers[k]; }, 800);
 };
 
 async function syncStore() {
@@ -132,6 +134,7 @@ async function syncStore() {
     try { save("backup_before_sync", Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]))); } catch { /* jagah nahi */ }
   }
   for (const { key, value } of list) {
+    if (timers[key]) continue; // abhi bheja ja raha hai
     remote[key] = value;
     rawSet.call(localStorage, key, value);
     const items = key.startsWith("school_") && DB[key.slice(7)];
@@ -156,3 +159,55 @@ export async function teacherLogin(id, password) {
   await startSync(data.token, "teacher");
   return TEACHERS.find((x) => x.id === data.teacher.id);
 }
+
+// ---------- Khud refresh (har 20 second) ----------
+let dirty = 0, busy = false;
+window.addEventListener("input", () => { dirty = Date.now(); }, true);
+const snapshot = () => Object.keys(localStorage).filter((k) => /^(school_|teacher2_)/.test(k)).sort().map((k) => k + localStorage.getItem(k)).join();
+
+setInterval(async () => {
+  // koi likh raha ho to us ka form na chheren
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || Date.now() - dirty < 120000;
+  if (!token || busy || typing || document.hidden) return;
+  busy = true;
+  try {
+    const before = snapshot();
+    await startSync(token, role);
+    if (snapshot() !== before) window.dispatchEvent(new Event("school-refresh"));
+  } catch { /* agli baar */ }
+  busy = false;
+}, 20000);
+
+export function useRefresh() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const f = () => setN((x) => x + 1);
+    window.addEventListener("school-refresh", f);
+    return () => window.removeEventListener("school-refresh", f);
+  }, []);
+  return n;
+}
+
+// ---------- Student exam ----------
+const post = async (path, body) => {
+  const res = await fetch(`${API}/school/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+  return data;
+};
+export const examLogin = (id, password) => post("exam-login", { id, password });
+
+// paper pehle is computer par mehfooz, phir server par; net na ho to dobara koshish
+export async function examSubmit(examToken, answers) {
+  if (examToken) save("pending_exam", { token: examToken, answers });
+  const waiting = read("pending_exam", null);
+  if (!waiting) return;
+  try {
+    await post("exam-submit", waiting);
+    localStorage.removeItem("pending_exam");
+  } catch (e) {
+    window.alert(`Paper not sent yet: ${e.message}. Keep this page open and tell your teacher.`);
+    setTimeout(() => examSubmit(), 15000);
+  }
+}
+examSubmit();

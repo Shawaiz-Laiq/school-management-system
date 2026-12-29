@@ -1,3 +1,4 @@
+import { useRefresh } from "../schoolSync";
 import staffLogin from "../staffLogin";
 import { useState } from "react";
 import "./Reception.css";
@@ -45,6 +46,7 @@ export default function Reception() {
   const [user, setUser] = useState(false);
   const [error, setError] = useState("");
   const [nav, setNav] = useState({ page: "Dashboard", params: {} });
+  const fresh = useRefresh(); // database se naya data aaye to page dobara banao
   const [open, setOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const go = (page, params = {}) => { setNav({ page, params }); setOpen(false); setHelp(false); window.scrollTo(0, 0); };
@@ -78,7 +80,7 @@ export default function Reception() {
           <div className="help"><button className="help-btn" aria-label="Help" aria-expanded={help} onClick={() => setHelp(!help)}>?</button>
             {help && <div className="help-pop">{helpText}</div>}</div>
         </div></header>
-        <div className="stack" key={nav.page + JSON.stringify(nav.params)}><Page params={nav.params} go={go} /></div>
+        <div className="stack" key={nav.page + JSON.stringify(nav.params) + fresh}><Page params={nav.params} key={fresh} go={go} /></div>
         {nav.page === "Dashboard" && <HelpBot menu={{ Reception: PAGES }} go={go} />}
       </div></main>
     </div>

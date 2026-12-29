@@ -1,3 +1,4 @@
+import { useRefresh } from "../schoolSync";
 import staffLogin from "../staffLogin";
 import { useState } from "react";
 import "../Reception/Reception.css";
@@ -105,6 +106,7 @@ export default function Manager() {
 function ManagerApp() {
   const [user, setUser] = useState(false);
   const [nav, setNav] = useState({ tab: "Dashboard", params: {} });
+  const fresh = useRefresh(); // database se naya data aaye to page dobara banao
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [help, setHelp] = useState(false);
@@ -135,7 +137,7 @@ function ManagerApp() {
       <header className="card head"><div className="title"><h1>{nav.tab}</h1>
         <div className="help"><button className="help-btn" aria-label="Help" aria-expanded={help} onClick={() => setHelp(!help)}>?</button>{help && <div className="help-pop">{HELP[group]}</div>}</div>
       </div></header>
-      <div className="stack" key={nav.tab + JSON.stringify(nav.params)}><Page params={nav.params} go={go} /></div>
+      <div className="stack" key={nav.tab + JSON.stringify(nav.params)}><Page params={nav.params} key={fresh} go={go} /></div>
       {group === "Home" && <HelpBot menu={MENU} go={go} />}
     </div></main>
   </div>;

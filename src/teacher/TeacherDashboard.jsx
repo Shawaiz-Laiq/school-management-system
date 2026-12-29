@@ -1,9 +1,10 @@
+import { useRefresh } from "../schoolSync";
 import { teacherLogin } from "../schoolSync";
 import { useState } from "react";
 import "./TeacherDashboard.css";
 import "./teacher-extra.css";
 import ThemeToggle from "./components/ThemeToggle";
-import {  PARENT_COMPLAINTS, PAPERS, MESSAGES, SCHOOL } from "./data/demo";
+import { PARENT_COMPLAINTS, PAPERS, MESSAGES, SCHOOL } from "./data/demo";
 import { useStored } from "./components/utils";
 import HelpBot from "../manager/HelpBot";
 import Help from "../manager/pages/Help";
@@ -71,6 +72,7 @@ function Login({ onLogin }) {
 
 function Shell({ teacher, logout }) {
   const [nav, setNav] = useState({ page: "Dashboard", params: {} });
+  const fresh = useRefresh(); // database se naya data aaye to page dobara banao
   const [open, setOpen] = useState(false);
   const [att, setAtt] = useStored("attendance", {});
   const [complaints, setComplaints] = useStored("pcomplaints", PARENT_COMPLAINTS);
@@ -95,7 +97,7 @@ function Shell({ teacher, logout }) {
       </aside>
       <main className="content"><div className="page">
         <header className="card head"><div className="title"><h1>{nav.page}</h1><HelpIcon key={nav.page} page={nav.page} /></div></header>
-        <div className="stack" key={nav.page + JSON.stringify(nav.params)}><Page ctx={ctx} />{nav.page === "Dashboard" && <ExamSchedule teacher={teacher} />}</div>
+        <div className="stack" key={nav.page + JSON.stringify(nav.params) + fresh}><Page ctx={ctx} />{nav.page === "Dashboard" && <ExamSchedule teacher={teacher} />}</div>
         {nav.page === "Dashboard" && <HelpBot bottom={76} menu={botMenu} go={go} />}
       </div></main>
       <ExamReminder teacher={teacher} papers={papers} marks={marks} go={go} />
