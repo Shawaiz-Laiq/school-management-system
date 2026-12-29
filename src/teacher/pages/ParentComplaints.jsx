@@ -32,7 +32,7 @@ export default function ParentComplaints({ ctx }) {
       {shown.map((c) => (
         <article className="item" key={c.id}>
           <div className="between"><b>{c.parent}</b><span className={c.reply ? "tag ok" : "tag"}>{c.reply ? "Replied" : "Pending"}</span></div>
-          <p><button className="link" onClick={() => go("Student Detail", { key: c.studentKey })}>{studentByKey(c.studentKey).name} ({c.cls})</button> <span className="muted">{fmt(c.date)}</span></p>
+          <p><button className="link" onClick={() => studentByKey(c.studentKey) && go("Student Detail", { key: c.studentKey })}>{studentByKey(c.studentKey)?.name || "Student not found"} ({c.cls})</button> <span className="muted">{fmt(c.date)}</span></p>
           <p>{c.text}</p>
           {c.status === "Resolved" && <p><span className="tag ok">Resolved by Manager</span></p>}
           {c.reply && edit !== c.id && <p className="muted">Your reply ({fmt(c.replyDate)}): {c.reply}</p>}

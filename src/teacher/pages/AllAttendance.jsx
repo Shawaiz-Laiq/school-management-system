@@ -6,7 +6,7 @@ import { today, fmt, dayName, monthDays, monthName, classesOf, studentsOf, statu
 export default function AllAttendance({ ctx }) {
   const { teacher, att, go, params } = ctx;
   const classes = classesOf(teacher);
-  const [cls, setCls] = useState(params.cls || teacher.classTeacher);
+  const [cls, setCls] = useState(params.cls || teacher.classTeacher || classes[0] || "");
   const [ym, setYm] = useState(today().slice(0, 7));
   const isos = monthDays(ym);
   const move = (n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); setYm(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); };

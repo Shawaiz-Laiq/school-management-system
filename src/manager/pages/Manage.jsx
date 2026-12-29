@@ -8,7 +8,7 @@ import { Table } from "../../Reception/components/shared";
 function Form({ fields, value, onSave, onCancel }) {
   const [f, setF] = useState(value);
   return <form onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
-    {fields.map((k) => <label key={k}>{k}<input required={!(k === "password" && value.id)} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
+    {fields.map((k) => <label key={k}>{k === "classTeacher" ? "classTeacher (leave empty for a period teacher)" : k}<input required={k !== "classTeacher" && !(k === "password" && value.id)} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
     <div className="row"><button className="btn">Save</button><button type="button" className="btn outline" onClick={onCancel}>Cancel</button></div>
   </form>;
 }
@@ -42,7 +42,13 @@ export function ManageTeachers() {
   const [q, setQ] = useState("");
   const done = () => { persist("teachers"); setN((n) => n + 1); };
   const flag = (t, k, v) => { t[k] = v; done(); };
-  const save = (f) => {
+  const save = (input) => {
+    // class teacher zaroori nahi; likha ho to asli class honi chahiye
+    const typed = String(input.classTeacher || "").trim();
+    const none = ["", "null", "none", "no", "-"].includes(typed.toLowerCase());
+    const found = CLASSES.find((c) => c.toLowerCase() === typed.toLowerCase());
+    if (!none && !found) return window.alert(`Class must be one of ${CLASSES.join(", ")}, or leave it empty.`);
+    const f = { ...input, classTeacher: none ? "" : found };
     if (edit.old) Object.assign(edit.old, f);
     else {
       if (TEACHERS.some((t) => t.id === f.id)) return window.alert("This ID already exists.");

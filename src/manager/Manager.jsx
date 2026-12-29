@@ -37,6 +37,7 @@ import Grading from "./pages/Grading";
 import ParentIds from "./pages/ParentIds";
 import { ClassLive, RoomStatus } from "./pages/Live";
 import ParentLogins from "./pages/ParentLogins";
+import OnlineParents from "./pages/OnlineParents";
 import Leaves from "./pages/Leaves";
 import ParentInbox from "./pages/ParentInbox";
 import Session from "./pages/Session";
@@ -79,7 +80,7 @@ const MENU = {
   "Student Attendance": StudentAttendance,
   "Overall Progress Reports": OverallProgressReports
 },
-  Parents: { Parents, "Send to Parents": SendParent, "Leave Requests": Leaves, "Parent Requests": ParentInbox, "Parent Logins": ParentLogins, "Create Parent IDs": ParentIds },
+  Parents: { Parents, "Send to Parents": SendParent, "Leave Requests": Leaves, "Parent Requests": ParentInbox, "Parent Logins": ParentLogins, "Online Parents": OnlineParents, "Create Parent IDs": ParentIds },
   "Time Tables": { "Period Time Table": ClassPeriods, "Exam Time Table": ExamTimeTable, "Monthly Test Time Table": TestTimeTable },
   Rooms: { "Add Rooms": Rooms, "Who Sits Where": RoomPlan },
   Exam: { "Exam Setup": ExamSetup, "Monthly Test": MonthlyTest, "Paper History": PaperHistory, "Question Bank": ManagerBank, "Test and Exam On/Off": ExamSwitch },

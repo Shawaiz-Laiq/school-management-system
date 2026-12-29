@@ -82,7 +82,7 @@ function Shell({ teacher, logout }) {
   const go = (page, params = {}) => { setNav({ page, params }); setOpen(false); window.scrollTo(0, 0); };
   const ctx = { teacher, go, params: nav.params, att, setAtt, complaints, setComplaints, papers, setPapers, marks, setMarks, sent, setSent, messages, setMessages };
   const Page = PAGES[nav.page];
-  const botMenu = Object.fromEntries(SECTIONS.map(([label, items]) => [label, Object.fromEntries(items.map((n) => [n, true]))]));
+  const botMenu = Object.fromEntries(SECTIONS.map(([label, items]) => [label, Object.fromEntries(items.filter((n) => n !== "Attendance" || teacher.classTeacher).map((n) => [n, true]))]));
   const active = nav.page === "Student Detail" ? "Students" : nav.page;
   return (
     <div className="app">
@@ -90,8 +90,8 @@ function Shell({ teacher, logout }) {
       <div className={`scrim ${open ? "open" : ""}`} onClick={() => setOpen(false)} />
       <aside className={`side ${open ? "open" : ""}`}>
         <div className="brand"><span className="logo">{SCHOOL.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span><div><b>{SCHOOL}</b><span>Teacher panel</span></div></div>
-        <div className="who"><p className="muted">Teacher</p><b>{teacher.name}</b><p className="muted">Class teacher of {teacher.classTeacher}</p></div>
-        <nav className="nav">{SECTIONS.map(([label, items]) => <div key={label}><p className="nav-label">{label}</p>{items.map((n) => <button key={n} aria-current={active === n ? "page" : undefined} onClick={() => go(n)}><span className="ico">{ICON[n]}</span>{n}</button>)}</div>)}</nav>
+        <div className="who"><p className="muted">Teacher</p><b>{teacher.name}</b><p className="muted">{teacher.classTeacher ? `Class teacher of ${teacher.classTeacher}` : "Period teacher"}</p></div>
+        <nav className="nav">{SECTIONS.map(([label, items]) => <div key={label}><p className="nav-label">{label}</p>{items.filter((n) => n !== "Attendance" || teacher.classTeacher).map((n) => <button key={n} aria-current={active === n ? "page" : undefined} onClick={() => go(n)}><span className="ico">{ICON[n]}</span>{n}</button>)}</div>)}</nav>
         <button className="btn outline logout" onClick={logout}>Log out</button>
       </aside>
       <main className="content"><div className="page">

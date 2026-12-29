@@ -4,7 +4,7 @@ export const BUTTONS = [
   ["Teachers", "Manage Teachers", ["Add teacher: opens an empty teacher form.", "Save / Cancel: keep or drop the form.", "Edit: change teacher details.", "Periods: edit the teacher's weekly periods (class:Subject).", "Submit periods: saves those periods.", "Block account / Unblock account: stops or allows login.", "Block attendance / Allow attendance: blocks or allows the teacher's attendance marking.", "Reopen attendance: opens today's attendance again.", "Close reopened attendance: closes it again for today.", "Close attendance / Closed today (undo): closes today's attendance or undoes that.", "Delete: removes the teacher after you confirm."]],
   ["Teachers", "Teacher Attendance", ["Date: choose today or an old date.", "P, A, L: marks or changes attendance for that date. It is saved at once.", "-: removes a wrong mark, for example on a Sunday.", "Previous month / Next month: move between months.", "Teacher name: opens that teacher."]],
   ["Teachers", "Edit Old Attendance", ["Date: pick the day to correct.", "P, A, L: choose the new mark.", "Submit: saves the correction."]],
-  ["Teachers", "Online Teachers", ["Teacher name: opens that teacher. The list shows status and last seen."]],
+  ["Teachers", "Online Teachers", ["Teacher name: opens that teacher. The list shows status and last seen, and updates by itself."]],
   ["Students", "Classes", ["Class tabs: choose a class.", "Add class: creates the class typed in New class.", "Select all / Clear: tick or untick all students.", "Remove class: deletes an empty class with no periods.", "Move students: moves ticked students to the chosen class."]],
   ["Students", "Manage Students", ["Add student: choose or create the parent first, then the student.", "Existing parent / New parent: pick an old parent or make a new one.", "Save parent and continue: saves the new parent.", "Edit: change student details.", "Delete: removes the student after you confirm."]],
   ["Students", "Student Attendance", ["Class tabs and Date: choose what to mark.", "Mark all present: sets everyone to Present.", "Present / Absent / Leave: mark one student.", "Save attendance: saves the class attendance."]],
@@ -68,4 +68,5 @@ export const BUTTONS = [
   ["Reception", "Time Tables", ["Shows exam and monthly test dates. Choose one class or All classes."]],
   ["Reception", "Your Details", ["Shows your profile."]],
   ["Reception", "Admit Cards", ["Choose a live online exam, then print one card or the whole class."]],
+  ["Parents", "Online Parents", ["Admin key then Show: lists parents with Online or Offline and last seen.", "Search: find by login ID, name or phone."]],
 ];

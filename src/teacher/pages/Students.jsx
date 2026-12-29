@@ -4,7 +4,7 @@ import { today, classesOf, studentsOf, statusOf, dayCounts } from "../components
 
 export default function Students({ ctx }) {
   const { teacher, att, go, params } = ctx;
-  const [cls, setCls] = useState(params.cls || teacher.classTeacher);
+  const [cls, setCls] = useState(params.cls || teacher.classTeacher || classesOf(teacher)[0] || "");
   const [q, setQ] = useState("");
   const c = dayCounts(att, cls);
   const list = studentsOf(cls).filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));

@@ -1,4 +1,3 @@
-
 .exam-root, .exam-root * { box-sizing: border-box; }
 .exam-root { min-height: 100vh; width: 100%; font-family: Arial, sans-serif; background: #e9e9e9; color: #222; }
 .exam-root button, .exam-root input, .exam-root select { font-family: Arial, sans-serif; }
@@ -764,4 +763,58 @@
   .exam-root .question-numbers { grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 8px 6px; }
   .exam-root .exam-footer { height: auto; flex-wrap: wrap; gap: 6px; padding: 8px; }
   .exam-root .footer-btn { min-width: 0; height: 40px; font-size: 13px; padding: 0 10px; }
+}
+
+/* ---------- Mobile (sirf phone par, PC ka design wahi) ---------- */
+@media (max-width: 650px) {
+  .exam-root .login-header { height: auto; min-height: 48px; }
+  .exam-root .vutes-logo { font-size: 20px; }
+  .exam-root .login-box { position: static; transform: none; width: auto; margin: 12vh 14px 0; }
+  .exam-root .login-copyright { margin-top: 24px; padding-bottom: 16px; }
+
+  .exam-root .exam-screen { min-height: 0; }
+  .exam-root .exam-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; height: 58px; min-height: 58px; padding: 0 8px; }
+  .exam-root .course-name { max-width: none; font-size: 12px; overflow-wrap: anywhere; }
+  .exam-root .timer { position: static; transform: none; width: 52px; height: 52px; font-size: 13px; }
+  .exam-root .user-info { justify-content: flex-end; min-width: 0; font-size: 11px; }
+  .exam-root .user-info > div:first-child { min-width: 0; overflow: hidden; }
+  .exam-root .user-info b, .exam-root .user-info small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .exam-root .user-avatar { display: none; }
+
+  /* sawal poori width par, summary neeche patti ki shakal me */
+  .exam-root .exam-layout { display: flex; flex-direction: column; }
+  .exam-root .question-main { flex: 1; border-right: 0; }
+  .exam-root .question-bar { height: auto; min-height: 38px; flex-wrap: wrap; gap: 4px; padding: 6px 10px; font-size: 12px; }
+  .exam-root .question-text { flex-shrink: 0; min-height: 0; height: auto; padding: 14px 12px; font-size: 17px; overflow-wrap: anywhere; }
+  .exam-root .options-area, .exam-root .word-editor { flex: 1 0 auto; overflow: visible; }
+  .exam-root label.option-row { margin: 8px; padding: 0 12px; gap: 12px; min-height: 50px; font-size: 16px; }
+  .exam-root label.option-row span { min-width: 0; overflow-wrap: anywhere; }
+
+  .exam-root .summary-panel { flex-shrink: 0; overflow: visible; border-left: 0; border-top: 1px solid #ddd; }
+  .exam-root .summary-panel h3, .exam-root .legend, .exam-root .summary-stats > strong, .exam-root .summary-progress { display: none; }
+  .exam-root .question-numbers { display: flex; overflow-x: auto; gap: 8px; padding: 8px; }
+  .exam-root .question-numbers button { flex: 0 0 40px; height: 34px; font-size: 13px; }
+  .exam-root .summary-stats { display: flex; justify-content: space-around; margin: 0; padding: 4px 8px; }
+  .exam-root .summary-stats p { gap: 5px; padding: 0; border: 0; font-size: 12px; }
+
+  /* toolbar aik line me, ungli se side par scroll */
+  .exam-root .word-toolbar { flex-wrap: nowrap; overflow-x: auto; }
+  .exam-root .word-toolbar > * { flex-shrink: 0; }
+  .exam-root .word-toolbar select { height: 34px; font-size: 16px; }
+  .exam-root .word-toolbar button { height: 34px; min-width: 34px; white-space: nowrap; }
+  .exam-root .writing-area { min-height: 180px; padding: 12px; }
+
+  /* oopar: First Previous Next Last, neeche: End Flag Save */
+  .exam-root .exam-footer { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; height: auto; min-height: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .exam-root .footer-group { display: contents; }
+  .exam-root .footer-btn { width: 100%; min-width: 0; height: 40px; padding: 0 4px; font-size: 13px; }
+  .exam-root .exam-footer > div:not(.footer-group) { order: 1; }
+  .exam-root .footer-btn.purple { order: 2; }
+  .exam-root .footer-btn.green { order: 3; grid-column: span 2; }
+}
+
+/* phone terha (landscape) ho to poora page scroll kare */
+@media (max-height: 500px) and (max-width: 950px) {
+  .exam-root .exam-screen { height: auto; min-height: 100dvh; overflow: visible; }
+  .exam-root .exam-layout { flex: none; overflow: visible; min-height: 320px; }
 }

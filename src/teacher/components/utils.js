@@ -16,7 +16,7 @@ export const dayName = (iso) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
 export const monthDays = (ym) => { const [y, m] = ym.split("-").map(Number); return Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`); };
 export const monthName = (ym) => new Date(ym + "-01T00:00:00").toLocaleString("en", { month: "long", year: "numeric" });
 
-export const classesOf = (t) => [...new Set([t.classTeacher, ...DAYS.flatMap((d) => (t.tt?.[d] || []).filter(Boolean).map((p) => p.cls))])].sort();
+export const classesOf = (t) => [...new Set([t.classTeacher, ...DAYS.flatMap((d) => (t.tt?.[d] || []).filter(Boolean).map((p) => p.cls))])].filter(Boolean).sort();
 export const teachesOf = (t, cls) => [...new Set(DAYS.flatMap((d) => t.tt?.[d] || []).filter((p) => p && p.cls === cls).map((p) => p.subject))];
 // Reception ke naye admission bhi teacher ko nazar aate hain
 export const allStudents = () => {

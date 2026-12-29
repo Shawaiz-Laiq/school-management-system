@@ -25,6 +25,7 @@ export default function Attendance({ ctx }) {
     if (left) return setErr(`${left} student(s) are not marked yet.`);
     setErr(""); setAtt({ ...att, [key]: { marks: draft, at: nowHM() } });
   };
+  if (!cls) return <Card title="Attendance">You are not a class teacher, so you do not mark attendance.</Card>;
   if (off) return <Card title="Attendance">Today is a holiday. No attendance is needed.</Card>;
   return (
     <Card title={`Class ${cls}, ${fmt(date)}`}>

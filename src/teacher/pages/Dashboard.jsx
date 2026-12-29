@@ -9,14 +9,14 @@ export default function Dashboard({ ctx }) {
   const own = dayCounts(att, teacher.classTeacher);
   const stats = [
     ["Students", mine.reduce((n, c) => n + studentsOf(c).length, 0), "Students"],
-    ["My class today", own.done ? `${own.P} of ${own.total} present` : "Not marked", "Attendance"],
+    ...(teacher.classTeacher ? [["My class today", own.done ? `${own.P} of ${own.total} present` : "Not marked", "Attendance"]] : []),
     ["Pending parent complaints", complaints.filter((c) => mine.includes(c.cls) && !c.reply).length, "Parent Complaints"],
     ["Papers to check", papers.filter((p) => p.teacherId === teacher.id && !p.submitted).length, "Check Paper"],
   ];
   return (
     <>
       <div className="sum">{stats.map(([l, v, to]) => <button key={l} className="stat" onClick={() => go(to)}><span>{l}</span><b>{v}</b></button>)}</div>
-      {!own.done && <div className="warn">Attendance of your class {teacher.classTeacher} is not submitted yet. <button className="link" onClick={() => go("Attendance")}>Mark it now</button></div>}
+      {teacher.classTeacher && !own.done && <div className="warn">Attendance of your class {teacher.classTeacher} is not submitted yet. <button className="link" onClick={() => go("Attendance")}>Mark it now</button></div>}
       <Card title={`Today's periods (${d}, ${fmt(date)})`}>
         {!list ? <p className="muted">No classes today.</p> : list.map((p, i) => {
           const s = SLOTS[i], run = now >= s.start && now < s.end;

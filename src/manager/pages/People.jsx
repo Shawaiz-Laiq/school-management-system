@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Card from "../../teacher/components/Card";
-import { DB, persist, TEACHERS, MESSAGES, getSaved } from "../../teacher/data/demo";
+import { DB, persist, TEACHERS, MESSAGES } from "../../teacher/data/demo";
+import { call } from "../../schoolSync";
 import { allStudents, useStored, today, studentByKey } from "../../teacher/components/utils";
 import { studentFee } from "./FeeSummary";
 import { Tabs, Table, PrintButton, usePayments } from "../../Reception/components/shared";
@@ -54,12 +55,24 @@ export function Parents({ go }) {
   </Card>;
 }
 
+export const lastSeen = (at) => (at ? new Date(at).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : "Never");
+
 export function Online({ go }) {
-  const seen = getSaved("seen");
+  const [seen, setSeen] = useState({});
+  const [note, setNote] = useState("Please wait...");
+  useEffect(() => {
+    const load = () => call("online-teachers").then(
+      (rows) => { setSeen(Object.fromEntries(rows.map((r) => [r.id, r]))); setNote(""); },
+      (e) => setNote(`Could not load: ${e.message}`));
+    load();
+    const timer = setInterval(load, 15000);
+    return () => clearInterval(timer);
+  }, []);
   return <Card title="Teachers online">
+    {note && <p className="notice" role="status">{note}</p>}
     <Table head={["TID", "Teacher", "Status", "Last seen"]} rows={TEACHERS.filter((t) => !t.deleted).map((t) => [t.id,
       <button className="link" onClick={() => go("Teachers", { id: t.id })}>{t.name}</button>,
-      <span className={seen[t.id]?.online ? "tag ok" : "tag"}>{seen[t.id]?.online ? "Online" : "Offline"}</span>, seen[t.id]?.at || "Never"])} />
+      <span className={seen[t.id]?.online ? "tag ok" : "tag"}>{seen[t.id]?.online ? "Online" : "Offline"}</span>, lastSeen(seen[t.id]?.seenAt)])} />
   </Card>;
 }
 

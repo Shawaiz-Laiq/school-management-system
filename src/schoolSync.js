@@ -30,7 +30,9 @@ async function pushTeacher(t) {
   save("sync_teachers", { ...read("sync_teachers", {}), [t.id]: stamp(t) });
 }
 
-const merge = (server) => {
+const merge = (data) => {
+  // purana "null" likha hua ho to use khali samjho
+  const server = ["null", "none", "-", null].includes(data.classTeacher) ? { ...data, classTeacher: "" } : data;
   const local = TEACHERS.find((x) => x.id === server.id);
   if (local) Object.assign(local, server); else TEACHERS.push({ ...server });
 };
@@ -207,6 +209,7 @@ export async function startSync(newToken, newRole) {
 
 // Logout: pehle bacha hua data bhejo, phir is computer se saaf karo
 export async function endSync() {
+  if (token && role === "teacher") await call("offline", "POST").catch(() => {});
   try {
     clearTimeout(timer);
     Object.values(timers).forEach(clearTimeout);
@@ -228,6 +231,7 @@ export async function teacherLogin(id, password) {
   if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
   merge(data.teacher);
   await startSync(data.token, "teacher");
+  ping();
   return TEACHERS.find((x) => x.id === data.teacher.id);
 }
 
@@ -258,6 +262,10 @@ export function useRefresh() {
   }, []);
   return n;
 }
+
+// ---------- Teacher online status ----------
+const ping = () => token && role === "teacher" && call("ping", "POST").catch(() => {});
+setInterval(ping, 30000);
 
 // ---------- Student exam ----------
 const post = async (path, body) => {

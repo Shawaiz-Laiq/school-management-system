@@ -28,7 +28,7 @@ export const MANUAL = [
     "4. phone: phone number.",
     "5. email: email address.",
     "6. qualification: for example M.Sc Maths.",
-    "7. classTeacher: the class this teacher is in charge of, for example 5-A.",
+    "7. classTeacher: the class this teacher is in charge of, for example 5-A. Leave it empty for a teacher who only takes periods.",
     "Press Save. Give the id and password to the teacher to log in.",
     "Note: the id and password are not created automatically. The Manager types them in this form.",
     "Use Edit to change, Block account to stop access, or Delete to remove.",
