@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Card from "../../teacher/components/Card";
 import { allStudents } from "../../teacher/components/utils";
 import { reloadSchool } from "../../schoolSync";
+import { loadGoogle, getAccount, forgetAccount, sendGmail } from "./gmail";
 
 const API = "https://schoolsyetem.vercel.app/api";
 const digits = (v) => String(v || "").replace(/\D/g, "");
@@ -35,6 +36,7 @@ export default function AccountRequests() {
   const [note, setNote] = useState("");
 
   Object.assign(memo, { key, list, drafts });
+  useEffect(loadGoogle, []);
   const say = (id, text, error) => setMsg((m) => ({ ...m, [id]: { text, error } }));
   const setDraft = (id, draft) => setDrafts((d) => ({ ...d, [id]: draft }));
 
@@ -85,10 +87,11 @@ export default function AccountRequests() {
     e.preventDefault();
     setBusy(r._id); say(r._id, "Sending...");
     try {
-      await call(`account-requests/${r._id}/mail`, drafts[r._id], "POST");
+      const account = await getAccount(); // sab se pehle, taake Google ki window na ruke
+      await sendGmail(account, drafts[r._id]);
       setDraft(r._id, undefined);
-      say(r._id, "Mail sent.");
-      await load();
+      say(r._id, `Mail sent from ${account.email}.`);
+      await call(`account-requests/${r._id}/mail`, {}, "POST").then(load).catch(() => {}); // mail ja chuki hai
     } catch (err) { say(r._id, err.message, true); }
     setBusy("");
   };
@@ -133,6 +136,7 @@ export default function AccountRequests() {
               <label>Message<textarea required rows={10} value={drafts[r._id].body} onChange={(e) => setDraft(r._id, { ...drafts[r._id], body: e.target.value })} /></label>
               <div className="row">
                 <button className="btn sm" disabled={busy === r._id}>Send</button>
+                <button type="button" className="btn outline sm" onClick={() => { forgetAccount(); say(r._id, "Press Send and choose the account."); }}>Change account</button>
                 <button type="button" className="btn outline sm" onClick={() => setDraft(r._id, undefined)}>Cancel</button>
               </div>
             </form>}
