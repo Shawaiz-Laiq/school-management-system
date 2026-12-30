@@ -62,7 +62,7 @@ function CreatePlan({ type }) {
 export const CreateExam = () => <CreatePlan type="Exam" />;
 export const CreateTest = () => <CreatePlan type="Monthly Test" />;
 
-const CSS = ".vip{max-width:700px;margin:auto;padding:30px;text-align:center;font-family:Georgia,serif;background:#fffdf6;color:#1b1b3a;border:10px double #b8860b;-webkit-print-color-adjust:exact;print-color-adjust:exact}.vip h1{color:#8a6508;margin:0}.vip table{width:100%;border-collapse:collapse;margin:18px 0}.vip th,.vip td{border:1px solid #b8860b;padding:8px;color:#1b1b3a;text-align:center}.vip th{background:#1b1b3a;color:#f5d36b}";
+const CSS = ".vip{max-width:700px;margin:auto;padding:30px;text-align:center;font-family:Georgia,serif;background:#fffdf6;color:#151a33;border:10px double #b8860b;-webkit-print-color-adjust:exact;print-color-adjust:exact}.vip h1{color:#8a6508;margin:0}.vip table{width:100%;border-collapse:collapse;margin:18px 0}.vip th,.vip td{border:1px solid #b8860b;padding:8px;color:#151a33;text-align:center}.vip th{background:#151a33;color:#f5d36b}.vip th:first-child,#vip .vip th:first-child{position:static;background:#151a33;color:#f5d36b;text-align:left}.vip td:first-child,#vip .vip td:first-child{position:static;background:#fffdf6;color:#151a33;text-align:left}";
 
 export function OnlineReport() {
   const [key, setKey] = useState("");
