@@ -102,6 +102,9 @@ async function syncStudents() {
   save("teacher2_students", [...merged, ...local.filter((x) => !onServer.has(x.bform))]);
 }
 
+// server par record badla ho to is computer par bhi foran lao
+export const reloadSchool = async () => { await syncStudents(); await syncStore(); };
+
 // Login khatam: sirf aik message, phir login screen (bacha hua data login ke baad jata hai)
 let ended = false;
 function sessionEnded() {

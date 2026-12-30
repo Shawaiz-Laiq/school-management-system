@@ -1,31 +1,45 @@
 import { useState } from "react";
 import Card from "../../teacher/components/Card";
 import { allStudents } from "../../teacher/components/utils";
+import { reloadSchool } from "../../schoolSync";
 
 const API = "https://schoolsyetem.vercel.app/api";
 const digits = (v) => String(v || "").replace(/\D/g, "");
 
-const mail = (r, pid, tempPassword) => {
-  let text;
+// parent ne jo manga tha us ke hisab se mail
+const draftFor = (r, tempPassword) => {
+  let subject, text;
   if (r.type === "password") {
-    text = `Your login details are ready.\nParent ID: ${pid.toUpperCase()}\n` +
+    subject = "Your parent login details";
+    text = `Your login details are ready.\nParent ID: ${String(r.pid || "").toUpperCase()}\n` +
       (tempPassword ? `Password: ${tempPassword}` : "Password: the new password you wrote in your request.");
   } else {
-    const who = r.target === "student" ? `The details of ${r.students}` : "Your details";
-    text = `${who} have been changed:\n\n` + r.changes.map((c) => `- ${c.field}: ${c.old ? `${c.old} -> ` : ""}${c.new}`).join("\n");
+    const who = r.target === "student" ? `the details of ${r.students}` : "your details";
+    subject = `Changed: ${r.changes.map((c) => c.field).join(", ")}`;
+    text = `As you asked, we have changed ${who}:\n\n` + r.changes.map((c) => `- ${c.field}: ${c.old ? `${c.old} -> ` : ""}${c.new}`).join("\n");
   }
-  return `mailto:${r.email}?subject=${encodeURIComponent("School parent account")}&body=${encodeURIComponent(`Dear ${r.parentName || "Parent"},\n\n${text}\n\nSchool Manager`)}`;
+  const email = r.changes?.find((c) => /e-?mail/i.test(c.field))?.new;
+  return { to: email || r.email || "", subject, body: `Dear ${r.parentName || "Parent"},\n\n${text}\n\nSchool Manager` };
 };
 
+// page khud refresh ho to likha hua mail aur list gum na ho
+const memo = { key: "", list: [], drafts: {}, temps: {} };
+
 export default function AccountRequests() {
-  const [key, setKey] = useState("");
-  const [list, setList] = useState([]);
+  const [key, setKey] = useState(memo.key);
+  const [list, setList] = useState(memo.list);
   const [pids, setPids] = useState({});
-  const [links, setLinks] = useState({});
+  const [drafts, setDrafts] = useState(memo.drafts);
+  const [msg, setMsg] = useState({}); // har request ka apna message ya error
+  const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
 
-  const call = async (path, body) => {
-    const res = await fetch(`${API}/admin/${path}`, { method: body ? "PATCH" : "GET", headers: { "Content-Type": "application/json", "x-admin-key": key }, body: body && JSON.stringify(body) });
+  Object.assign(memo, { key, list, drafts });
+  const say = (id, text, error) => setMsg((m) => ({ ...m, [id]: { text, error } }));
+  const setDraft = (id, draft) => setDrafts((d) => ({ ...d, [id]: draft }));
+
+  const call = async (path, body, method = body ? "PATCH" : "GET") => {
+    const res = await fetch(`${API}/admin/${path}`, { method, headers: { "Content-Type": "application/json", "x-admin-key": key }, body: body && JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
     return data;
@@ -54,17 +68,29 @@ export default function AccountRequests() {
   const close = async (r, status, pid) => {
     const ask = r.type === "password"
       ? `Have you confirmed by phone that this is really the parent? Change password of ${pid?.toUpperCase()}?`
-      : "Have you made these changes in the school record?";
+      : "Change these details now?";
     if (status === "Done" && !window.confirm(ask)) return;
+    setBusy(r._id); say(r._id, "Please wait...");
     try {
       const data = await call(`account-requests/${r._id}`, { status, pid });
-      if (status === "Done") {
-        const link = mail(r, data.pid || "", data.tempPassword);
-        setLinks((l) => ({ ...l, [r._id]: link }));
-        window.location.href = link; // mail app khulti hai, Manager Send dabaye
-      }
+      if (data.tempPassword) memo.temps[r._id] = data.tempPassword;
+      say(r._id, status === "Done" ? "Details changed. Now press Send mail." : "Request rejected.");
+      if (status === "Done" && r.type !== "password") await reloadSchool().catch(() => say(r._id, "Details changed. Log in again to see them in the school record."));
       await load();
-    } catch (err) { setNote(err.message); }
+    } catch (err) { say(r._id, err.message, true); }
+    setBusy("");
+  };
+
+  const send = async (e, r) => {
+    e.preventDefault();
+    setBusy(r._id); say(r._id, "Sending...");
+    try {
+      await call(`account-requests/${r._id}/mail`, drafts[r._id], "POST");
+      setDraft(r._id, undefined);
+      say(r._id, "Mail sent.");
+      await load();
+    } catch (err) { say(r._id, err.message, true); }
+    setBusy("");
   };
 
   return (
@@ -92,17 +118,25 @@ export default function AccountRequests() {
             </>}
 
             {!password && r.changes?.map((c) => <div key={c.field}>{c.field}: {c.old || "-"} → <b>{c.new}</b></div>)}
-            {!password && pending && <p className="muted">First change this in Students &gt; Manage Students, then press the button.
-              {r.changes?.some((c) => c.field === "B-Form number") && " Careful: B-Form links the student to the parent app. Check the parent app after changing it."}</p>}
-
             <div className="row">
               {pending && <>
-                <button className="btn sm" disabled={password && (!pid.trim() || !r.kids?.length)} onClick={() => close(r, "Done", pid.trim())}>Change and send mail</button>
-                <button className="btn outline sm" onClick={() => close(r, "Rejected")}>Reject</button>
+                <button className="btn sm" disabled={busy === r._id || (password && (!pid.trim() || !r.kids?.length))} onClick={() => close(r, "Done", pid.trim())}>{password ? "Change password" : "Change details"}</button>
+                <button className="btn outline sm" disabled={busy === r._id} onClick={() => close(r, "Rejected")}>Reject</button>
               </>}
-              {links[r._id] && <a className="btn outline sm" href={links[r._id]}>Open mail again</a>}
-              {!links[r._id] && !password && r.status === "Done" && <a className="btn outline sm" href={mail(r, r.pid)}>Send mail</a>}
+              {r.status === "Done" && !drafts[r._id] && (!password || memo.temps[r._id]) &&
+                <button className="btn sm" onClick={() => setDraft(r._id, draftFor(r, memo.temps[r._id]))}>{r.mailedAt ? "Send mail again" : "Send mail"}</button>}
             </div>
+
+            {drafts[r._id] && <form onSubmit={(e) => send(e, r)}>
+              <label>To<input type="email" required value={drafts[r._id].to} onChange={(e) => setDraft(r._id, { ...drafts[r._id], to: e.target.value })} /></label>
+              <label>Subject<input required value={drafts[r._id].subject} onChange={(e) => setDraft(r._id, { ...drafts[r._id], subject: e.target.value })} /></label>
+              <label>Message<textarea required rows={10} value={drafts[r._id].body} onChange={(e) => setDraft(r._id, { ...drafts[r._id], body: e.target.value })} /></label>
+              <div className="row">
+                <button className="btn sm" disabled={busy === r._id}>Send</button>
+                <button type="button" className="btn outline sm" onClick={() => setDraft(r._id, undefined)}>Cancel</button>
+              </div>
+            </form>}
+            {msg[r._id] && <p className={msg[r._id].error ? "error" : "notice"} role="status">{msg[r._id].text}</p>}
           </div>
         );
       })}
